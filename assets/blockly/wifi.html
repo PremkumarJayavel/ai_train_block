@@ -1,39 +1,264 @@
-String page = R"rawliteral(
 <!DOCTYPE html>
 <html>
 <head>
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ESP32 Data</title>
+<meta charset="utf-8">
+<title>Blockly + Advanced 3D Robot</title>
+
+<!-- Blockly -->
+<script src="https://unpkg.com/blockly/blockly.min.js"></script>
+
+<!-- Three.js -->
+<script src="https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.min.js"></script>
+
+<style>
+body { margin:0; display:flex; font-family:sans-serif; }
+
+#blocklyDiv { width:40%; height:100vh; }
+#threeDiv { width:60%; height:100vh; }
+
+#runBtn {
+  position:absolute;
+  top:10px;
+  left:10px;
+  z-index:10;
+  padding:10px;
+  background:#28a745;
+  color:white;
+  border:none;
+  cursor:pointer;
+}
+</style>
 </head>
+
 <body>
-<h2>Send Data to ESP32</h2>
 
-<input type="text" id="data">
-<button onclick="sendData()">Send</button>
+<button id="runBtn">Run</button>
 
-<p><b>Received from ESP32:</b> <span id="resp">--</span></p>
+<div id="blocklyDiv"></div>
+<div id="threeDiv"></div>
+
+<!-- TOOLBOX -->
+<xml id="toolbox" style="display:none">
+  <category name="Movement" colour="160">
+    <block type="move_forward"></block>
+    <block type="turn_left"></block>
+  </category>
+</xml>
 
 <script>
-function sendData() {
-  let val = document.getElementById("data").value;
-  fetch("/send?value=" + val)
-    .then(response => response.text())
-    .then(data => {
-      document.getElementById("resp").innerText = data;
-    });
+
+// =========================
+// 1. BLOCK DEFINITIONS
+// =========================
+Blockly.defineBlocksWithJsonArray([
+  {
+    "type": "move_forward",
+    "message0": "Move Forward",
+    "previousStatement": null,
+    "nextStatement": null,
+    "colour": 160
+  },
+  {
+    "type": "turn_left",
+    "message0": "Turn Left",
+    "previousStatement": null,
+    "nextStatement": null,
+    "colour": 210
+  }
+]);
+
+
+// =========================
+// 2. GENERATOR
+// =========================
+if (!Blockly.JavaScript) {
+  Blockly.JavaScript = new Blockly.Generator('JavaScript');
 }
 
-setInterval(() => {
-  fetch("/get")
-    .then(res => res.text())
-    .then(data => {
-      document.getElementById("resp").innerText = data;
-    });
-}, 2000);
+Blockly.JavaScript['move_forward'] = function() {
+  return 'commands.push("forward");\n';
+};
+
+Blockly.JavaScript['turn_left'] = function() {
+  return 'commands.push("left");\n';
+};
+
+
+// =========================
+// 3. WORKSPACE
+// =========================
+const workspace = Blockly.inject('blocklyDiv', {
+  toolbox: document.getElementById('toolbox')
+});
+
+
+// =========================
+// THREE.JS SETUP
+// =========================
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xeeeeee);
+
+// Camera
+const camera = new THREE.PerspectiveCamera(
+  75,
+  (window.innerWidth*0.6)/window.innerHeight,
+  0.1,
+  1000
+);
+camera.position.set(5,5,5);
+camera.lookAt(0,0,0);
+
+// Renderer
+const renderer = new THREE.WebGLRenderer({ antialias:true });
+renderer.setSize(window.innerWidth*0.6, window.innerHeight);
+document.getElementById("threeDiv").appendChild(renderer.domElement);
+
+// Light
+const light = new THREE.DirectionalLight(0xffffff, 1);
+light.position.set(5,10,5);
+scene.add(light);
+
+// Ground
+const ground = new THREE.Mesh(
+  new THREE.PlaneGeometry(20,20),
+  new THREE.MeshStandardMaterial({ color:0xcccccc })
+);
+ground.rotation.x = -Math.PI/2;
+scene.add(ground);
+
+
+// =========================
+// ROBOT MODEL
+// =========================
+const robot = new THREE.Group();
+scene.add(robot);
+
+// Body
+const body = new THREE.Mesh(
+  new THREE.BoxGeometry(2,0.5,1),
+  new THREE.MeshStandardMaterial({ color:0x0077ff })
+);
+robot.add(body);
+
+// Wheels
+function createWheel(x) {
+  const wheel = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.3,0.3,0.3,32),
+    new THREE.MeshStandardMaterial({ color:0x222222 })
+  );
+  wheel.rotation.z = Math.PI/2;
+  wheel.position.set(x, -0.25, 0.6);
+  return wheel;
+}
+
+const wheelL = createWheel(-0.8);
+const wheelR = createWheel(0.8);
+
+robot.add(wheelL);
+robot.add(wheelR);
+
+// Sensor
+const sensor = new THREE.Mesh(
+  new THREE.BoxGeometry(0.5,0.3,0.3),
+  new THREE.MeshStandardMaterial({ color:0xff0000 })
+);
+sensor.position.set(0,0,0.7);
+robot.add(sensor);
+
+// Ultrasonic beam
+const beam = new THREE.Mesh(
+  new THREE.ConeGeometry(0.3,2,32),
+  new THREE.MeshStandardMaterial({
+    color:0x00ffff,
+    transparent:true,
+    opacity:0.3
+  })
+);
+
+beam.rotation.x = Math.PI/2;
+beam.position.z = 1;
+sensor.add(beam);
+
+
+// =========================
+// ROBOT LOGIC
+// =========================
+function moveForward() {
+  robot.position.x += Math.cos(robot.rotation.y);
+  robot.position.z += Math.sin(robot.rotation.y);
+
+  wheelL.rotation.x += 0.3;
+  wheelR.rotation.x += 0.3;
+}
+
+function turnLeft() {
+  robot.rotation.y += Math.PI/8;
+}
+
+
+// =========================
+// SENSOR SIMULATION
+// =========================
+function updateSensor() {
+  const distance = Math.random()*5;
+
+  beam.scale.y = distance;
+  beam.scale.x = distance * 0.5;
+  beam.scale.z = distance * 0.5;
+}
+
+setInterval(updateSensor, 300);
+
+
+// =========================
+// EXECUTION ENGINE
+// =========================
+function execute(commands) {
+  let i = 0;
+
+  function step() {
+    if (i >= commands.length) return;
+
+    const cmd = commands[i];
+
+    if (cmd === "forward") moveForward();
+    if (cmd === "left") turnLeft();
+
+    i++;
+    setTimeout(step, 500);
+  }
+
+  step();
+}
+
+
+// =========================
+// RUN BUTTON
+// =========================
+document.getElementById("runBtn").onclick = () => {
+
+  let code = "var commands=[];\n";
+  code += Blockly.JavaScript.workspaceToCode(workspace);
+  code += "return commands;";
+
+  const commands = new Function(code)();
+
+  console.log("Commands:", commands);
+
+  execute(commands);
+};
+
+
+// =========================
+// RENDER LOOP
+// =========================
+function animate() {
+  requestAnimationFrame(animate);
+  renderer.render(scene, camera);
+}
+animate();
+
 </script>
+
 </body>
 </html>
-)rawliteral";
-
-  server.send(200, "text/html", page);
-}

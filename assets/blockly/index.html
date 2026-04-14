@@ -1417,6 +1417,148 @@
           #e0e0e0 var(--angle, 0deg),
           #e0e0e0 360deg) !important;
     }
+
+    /* ===== Flyout Search ===== */
+    .flyout-search {
+      position: absolute;
+      top: 15px;
+      z-index: 100;
+      width: 260px;
+      background: #fff;
+      border-radius: 99px;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+      display: flex;
+      align-items: center;
+      padding: 8px 14px;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .flyout-search.hidden {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(-4px);
+    }
+
+    .flyout-search input {
+      border: none;
+      outline: none;
+      width: 100%;
+      font: 500 14px/1.4 Inter, system-ui, sans-serif;
+      margin-left: 8px;
+      background: transparent;
+      color: #2b3c47;
+    }
+
+    .flyout-search i.search-icon {
+      color: #8898a8;
+      font-size: 14px;
+    }
+
+    .flyout-search-clear {
+      background: none;
+      border: none;
+      color: #94a3b8;
+      cursor: pointer;
+      font-size: 16px;
+      padding: 0 4px;
+      outline: none;
+    }
+
+    .flyout-search-clear:hover {
+      color: #f44336;
+    }
+
+    /* ===== File Menu ===== */
+    .file-menu-container {
+      position: relative;
+    }
+
+    .file-menu-btn {
+      background: none;
+      border: none;
+      color: #2b3c47;
+      font-size: 15px;
+      font-weight: 700;
+      padding: 8px 16px;
+      cursor: pointer;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.15s;
+    }
+
+    .file-menu-btn:hover {
+      background: #e2e8f0;
+    }
+
+    .file-menu-dropdown {
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 0;
+      background: #fff;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+      border-radius: 8px;
+      min-width: 210px;
+      z-index: 4000;
+      border: 1px solid #e2e8f0;
+      padding: 8px 0;
+    }
+
+    .file-menu-dropdown.hidden {
+      display: none;
+    }
+
+    .file-menu-dropdown button {
+      width: 100%;
+      text-align: left;
+      background: none;
+      border: none;
+      padding: 10px 16px;
+      font-size: 14px;
+      color: #2b3c47;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .file-menu-dropdown button:hover {
+      background: #f1f5f9;
+    }
+
+    .file-menu-dropdown .menu-divider {
+      border: none;
+      border-top: 1px solid #e2e8f0;
+      margin: 6px 0;
+    }
+
+    .file-menu-dropdown i {
+      width: 16px;
+      text-align: center;
+      color: #64748b;
+    }
+
+    .project-name-container input {
+      padding: 6px 12px;
+      border: 2px solid transparent;
+      border-radius: 6px;
+      font-size: 15px;
+      font-weight: 700;
+      color: #2b3c47;
+      background: #f1f5f9;
+      outline: none;
+      width: 220px;
+      transition: all 0.2s;
+    }
+
+    .project-name-container input:focus,
+    .project-name-container input:hover {
+      background: #fff;
+      border-color: #cbd5e1;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+    }
   </style>
 </head>
 
@@ -1424,10 +1566,31 @@
   <div class="app">
     <!-- Top bar -->
     <div class="topbar">
-      <div class="brand" style="display:flex;align-items:center;gap:10px">
-        <img src="./assets/blockly/logo.png" alt="weblogo" style="width:60px; height:auto; object-fit:contain;">
-        <div style="font-size:24px;font-weight:900;text-transform:uppercase">Curio Lab</div>
+      <div style="display:flex;align-items:center;gap:16px;">
+        <div class="brand" style="display:flex;align-items:center;gap:10px">
+          <img src="./assets/blockly/logo.png" alt="weblogo" style="width:40px; height:auto; object-fit:contain;">
+          <div style="font-size:20px;font-weight:900;text-transform:uppercase">Curio Lab</div>
+        </div>
+
+        <!-- File Menu Dropdown -->
+        <div class="file-menu-container">
+          <button id="fileMenuBtn" class="file-menu-btn"><i class="fa-solid fa-globe"></i> File</button>
+          <div id="fileMenuDropdown" class="file-menu-dropdown hidden">
+            <button id="menuNewProject"><i class="fa-solid fa-file-circle-plus"></i> New Project</button>
+            <button id="menuLoadProject"><i class="fa-solid fa-folder-open"></i> Load Local Project</button>
+            <button id="menuSaveProject"><i class="fa-solid fa-floppy-disk"></i> Save Local Project</button>
+            <hr class="menu-divider">
+            <button id="menuDownloadXml"><i class="fa-solid fa-download"></i> Save to Computer</button>
+            <button id="menuUploadXml"><i class="fa-solid fa-upload"></i> Load from Computer</button>
+          </div>
+        </div>
+
+        <!-- Project Name input -->
+        <div class="project-name-container">
+          <input type="text" id="projectNameInput" value="Untitled" title="Project Name">
+        </div>
       </div>
+
       <div class="btns">
         <!-- New: Connect Board button (for USB on desktop) -->
         <button class="btn-circle back" id="btnConnect" title="Connect Board">
@@ -1448,16 +1611,13 @@
           <i class="fa-brands fa-bluetooth-b"></i>
         </button>
 
-        <!-- <button class="btn-circle play" id="btnRun" title="Run ▶"><i class="fa-solid fa-copy"></i></button> -->
-
         <button class="btn-circle cwl" id="btnboot" title="save board"><i
             class="fa-solid fa-cloud-arrow-up"></i></button>
 
-        <button class="btn-circle save" id="btnSave" title="Save"><i class="fa-solid fa-download"></i></button>
-        <button class="btn-circle fwd" id="btnLoad" title="Load"><i class="fa-brands fa-openid"></i></button>
-
         <button class="btn-circle back" id="btnClear" title="Clear"><i class="fa-solid fa-broom"></i></button>
         <button class="btn-circle output" id="showCode" title="expand"><i class="fa-solid fa-code"></i></button>
+        <button class="btn-circle save" id="btnAITrain" title="AI Training Studio"><i
+            class="fa-solid fa-wand-magic-sparkles"></i></button>
       </div>
     </div>
 
@@ -1480,7 +1640,14 @@
     <!-- ---------------this is the main block with python generator----------------------- -->
     <!-- Main -->
     <section class="main">
-      <div class="workspace">
+      <div class="workspace" style="position: relative;">
+        <!-- Floating Search Box, initially hidden -->
+        <div id="flyoutSearchContainer" class="flyout-search hidden">
+          <i class="fa-solid fa-magnifying-glass search-icon"></i>
+          <input type="text" id="flyoutSearchInput" placeholder="Search blocks..." autocomplete="off">
+          <button id="flyoutSearchClear" class="flyout-search-clear" style="display:none;"><i
+              class="fa-solid fa-xmark"></i></button>
+        </div>
         <div id="blocklyDiv"></div>
       </div>
       <div id="codePanel" class="code">
@@ -1504,6 +1671,8 @@
 
   <!-- Toolbox -->
   <xml id="toolbox" style="display:none">
+
+    <category name="Search" custom="SEARCH_CATEGORY" colour="#526271"></category>
     <category name="Digital" colour="#FFD46B">
 
       <block type="din_sound"></block>
@@ -1603,6 +1772,12 @@
       <block type="sen_ultrasonic"></block>
       <block type="sen_temp"></block>
     </category>
+    <category name="A.I. Vision" colour="#f54254">
+      <block type="ai_infer"></block>
+      <block type="ai_classify_image"></block>
+      <block type="ai_class_result"></block>
+      <block type="ai_class_reliability"></block>
+    </category>
 
     <category name="SPI" colour="#2EB061">
       <block type="sensor"></block>
@@ -1621,6 +1796,15 @@
       <block type="lp_repeat_count"></block>
       <block type="lp_label"></block>
 
+    </category>
+    <category name="Lists" colour="#FF661A" categorystyle="list_category">
+      <block type="lists_create_with"></block>
+      <block type="lists_repeat"></block>
+      <block type="lists_length"></block>
+      <block type="lists_isEmpty"></block>
+      <block type="lists_indexOf"></block>
+      <block type="lists_getIndex"></block>
+      <block type="lists_setIndex"></block>
     </category>
 
     <category name="Delay" colour="#FFB56A">
@@ -4550,6 +4734,37 @@
           output: "Boolean",
           extensions: ["led_pin_image_click", "temp_style"]
         },
+        // Add inside defineBlocks(), in the Blockly.defineBlocksWithJsonArray([...]) array:
+        {
+          type: "ai_classify_image",
+          message0: "classify image → result %1",
+          args0: [{ type: "field_label", name: "RESULT", text: "" }],
+          colour: "#f54254",
+          previousStatement: null,
+          nextStatement: null,
+        },
+        {
+          type: "ai_class_result",
+          message0: "classifying result is %1",
+          args0: [{
+            type: "field_dropdown",
+            name: "CLASS",
+            options: [["Class1", "Class1"], ["Class2", "Class2"]]
+          }],
+          colour: "#7c3aed",
+          output: "Boolean",
+        },
+        {
+          type: "ai_class_reliability",
+          message0: "reliability of %1",
+          args0: [{
+            type: "field_dropdown",
+            name: "CLASS",
+            options: [["Class1", "Class1"], ["Class2", "Class2"]]
+          }],
+          colour: "#7c3aed",
+          output: "Number",
+        },
         {
           type: "rgb_display",
           message0: "display %1 %2 %3 %4 %5",
@@ -4790,6 +5005,17 @@
 
         // example: store temperature into a global variable "temperature"
         return code;
+      };
+      Blockly.Python['ai_classify_image'] = function (block) {
+        return `result = classify_image(camera.get_frame())\n`;
+      };
+      Blockly.Python['ai_class_result'] = function (block) {
+        const cls = block.getFieldValue('CLASS');
+        return [`result == "${cls}"`, Blockly.Python.ORDER_RELATIONAL];
+      };
+      Blockly.Python['ai_class_reliability'] = function (block) {
+        const cls = block.getFieldValue('CLASS');
+        return [`get_reliability("${cls}")`, Blockly.Python.ORDER_FUNCTION_CALL];
       };
 
 
@@ -5865,6 +6091,7 @@
 
         return code;
       };
+
       Blockly.Python['shock_sensor'] = function (block) {
         const portsTxt = block.getFieldValue('PORTS') || '';
 
@@ -6636,6 +6863,48 @@
     // });
     // Global variable to track the block being edited
     // --- Global Variables for Speedometer ---
+    // ── Listen for trained model classes from TrainDeployScreen ──
+    window.addEventListener('message', function (event) {
+      try {
+        const msg = typeof event.data === 'string' ? JSON.parse(event.data) : event.data;
+        if (msg.type !== 'AI_MODEL_TRAINED') return;
+        const classes = msg.classes; // e.g. ["Cat", "Dog"]
+
+        // 1. Rebuild the dropdown options
+        const opts = classes.map(c => [c, c]);
+
+        // 2. Re-define the blocks with updated dropdowns
+        if (Blockly.Blocks['ai_class_result']) {
+          Blockly.Blocks['ai_class_result'].jsonInit({
+            type: "ai_class_result",
+            message0: "classifying result is %1",
+            args0: [{ type: "field_dropdown", name: "CLASS", options: opts }],
+            colour: "#7c3aed",
+            output: "Boolean",
+          });
+        }
+        if (Blockly.Blocks['ai_class_reliability']) {
+          Blockly.Blocks['ai_class_reliability'].jsonInit({
+            type: "ai_class_reliability",
+            message0: "reliability of %1",
+            args0: [{ type: "field_dropdown", name: "CLASS", options: opts }],
+            colour: "#7c3aed",
+            output: "Number",
+          });
+        }
+
+        // 3. Drop the blocks onto the workspace
+        const xml = `
+      <xml>
+        <block type="ai_classify_image" x="100" y="100"></block>
+        <block type="ai_class_result" x="100" y="170"></block>
+        <block type="ai_class_reliability" x="100" y="240"></block>
+      </xml>`;
+        Blockly.Xml.domToWorkspace(Blockly.utils.xml.textToDom(xml), workspace);
+
+        console.log('AI blocks injected for classes:', classes);
+      } catch (e) { console.warn('AI message parse error:', e); }
+    });
     let speedStep = 0;      // 0 to 6
     let speedPercent = 0;   // 0 to 100
     let angle = 0;          // Rotation angle
@@ -7663,6 +7932,150 @@
 
 
 
+    // ===== Block Search Feature (Inside Flyout) =====
+    function initBlockSearch() {
+      const searchContainer = document.getElementById('flyoutSearchContainer');
+      const searchInput = document.getElementById('flyoutSearchInput');
+      const clearBtn = document.getElementById('flyoutSearchClear');
+      if (!searchInput || !searchContainer) return;
+
+      // Build search index from toolbox XML
+      const toolboxXml = document.getElementById('toolbox');
+      const searchIndex = [];
+      const seen = new Set();
+
+      toolboxXml.querySelectorAll('block[type]').forEach(el => {
+        const type = el.getAttribute('type');
+        if (!type || seen.has(type)) return;
+        seen.add(type);
+
+        const cat = el.closest('category');
+        const catName = cat ? cat.getAttribute('name') : 'Other';
+
+        const displayName = type
+          .replace(/_/g, ' ')
+          .replace(/-/g, ' ')
+          .replace(/\b\w/g, c => c.toUpperCase());
+
+        searchIndex.push({
+          type,
+          name: displayName,
+          category: catName,
+          search: (type + ' ' + displayName + ' ' + catName).toLowerCase()
+        });
+      });
+
+      // Register dynamic category callback
+      workspace.registerToolboxCategoryCallback('SEARCH_CATEGORY', function (workspace) {
+        const xmlList = [];
+        const q = searchInput.value.trim().toLowerCase();
+
+        // Top gap so the floating search box doesn't occlude blocks
+        const topGap = document.createElement('label');
+        topGap.setAttribute('text', ' ');
+        topGap.setAttribute('gap', '45');
+        xmlList.push(topGap);
+
+        if (!q) {
+          const l1 = document.createElement('label');
+          l1.setAttribute('text', 'Type to search blocks...');
+          xmlList.push(l1);
+          return xmlList;
+        }
+
+        const words = q.split(/\s+/);
+        const hits = searchIndex.filter(b =>
+          words.every(w => b.search.includes(w))
+        );
+
+        const l2 = document.createElement('label');
+        l2.setAttribute('text', `Related results for "${q}"`);
+        xmlList.push(l2);
+
+        if (!hits.length) {
+          const l3 = document.createElement('label');
+          l3.setAttribute('text', 'No blocks found');
+          xmlList.push(l3);
+          return xmlList;
+        }
+
+        hits.forEach(b => {
+          const block = document.createElement('block');
+          block.setAttribute('type', b.type);
+          xmlList.push(block);
+        });
+
+        return xmlList;
+      });
+
+      // Show floating search box when 'Search' category is opened
+      workspace.addChangeListener((e) => {
+        if (e.type === Blockly.Events.TOOLBOX_ITEM_SELECT) {
+          if (e.newItem === 'Search') {
+            const toolbox = workspace.getToolbox();
+            const flyoutSearch = document.getElementById('flyoutSearchContainer');
+
+            // Position exactly next to toolbox
+            const toolboxWidth = toolbox.getWidth();
+            flyoutSearch.style.left = (toolboxWidth + 12) + 'px';
+            flyoutSearch.classList.remove('hidden');
+
+            setTimeout(() => {
+              document.getElementById('flyoutSearchInput').focus();
+            }, 50);
+
+          } else {
+            document.getElementById('flyoutSearchContainer').classList.add('hidden');
+            // searchInput.value = ''; // Uncomment to clear search whenever focus is lost
+            // clearBtn.style.display = 'none';
+          }
+        }
+      });
+
+      // Debounced search handler to re-trigger category render
+      let timer;
+      searchInput.addEventListener('input', () => {
+        const hasText = searchInput.value.length > 0;
+        clearBtn.style.display = hasText ? 'block' : 'none';
+
+        clearTimeout(timer);
+        timer = setTimeout(() => {
+          const toolbox = workspace.getToolbox();
+          if (!toolbox) return;
+
+          const items = toolbox.getToolboxItems();
+          const searchCat = items.find(item => item.getName && item.getName() === 'Search');
+
+          if (searchCat && toolbox.getSelectedItem() === searchCat) {
+            // Force redraw of flyout
+            toolbox.clearSelection();
+            toolbox.setSelectedItem(searchCat);
+          }
+        }, 120);
+      });
+
+      // Clear button logic
+      clearBtn.addEventListener('click', () => {
+        searchInput.value = '';
+        searchInput.dispatchEvent(new Event('input'));
+        searchInput.focus();
+      });
+
+      // Global shortcut: Ctrl+K to open Search Category
+      document.addEventListener('keydown', (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+          e.preventDefault();
+          const toolbox = workspace.getToolbox();
+          if (!toolbox) return;
+          const items = toolbox.getToolboxItems();
+          const searchCat = items.find(item => item.getName && item.getName() === 'Search');
+          if (searchCat) {
+            toolbox.setSelectedItem(searchCat);
+          }
+        }
+      });
+    }
+
     // ABOVE ALL FUNCTION AND BLOCK WORKSPACE DECLAREATION IS HERE
     /* --- app start --- */
     async function start() {
@@ -7734,6 +8147,7 @@
       addGradientDefs();
       killBlueSelection();
       setupGradientAndShadowOnBlocks();
+      initBlockSearch();
 
 
       // HERE WE ADD  COSTOM SOUND 
@@ -7936,50 +8350,144 @@
 
 
 
-      // ========== RUN / UPLOAD BUTTON ==========
-      // document.getElementById('btnRun').onclick = async () => {
+      // ========== FILE MENU / STORAGE LOGIC ==========
 
-      //   // Desktop + USB connected → RUN user.py
-      //   if (stm32Port && stm32Writer) {
-      //     await runUserPyOnBoard();
-      //     return;
-      //   }
-
-      //   // Mobile WebView
-      //   if (window.ReactNativeWebView && window.ReactNativeWebView.postMessage) {
-      //     const code = Blockly.Python.workspaceToCode(workspace);
-      //     window.ReactNativeWebView.postMessage(
-      //       JSON.stringify({
-      //         type: "python_upload",
-      //         code: code,
-      //         entry_function: "main",
-      //       })
-      //     );
-      //     alert("Code sent to mobile app");
-      //     return;
-      //   }
-
-      //   alert("No board connected");
-      // };
-      document.getElementById('btnSave').onclick = async () => {
-        const code = Blockly.Python.workspaceToCode(workspace);
-
-        if (!code.trim()) {
-          alert("No code to save");
-          return;
+      const StorageLayer = {
+        saveLocal: (name, xmlData) => {
+          try {
+            localStorage.setItem('blockly_project_' + name, xmlData);
+            localStorage.setItem('blockly_last_project', name);
+            return true;
+          } catch (e) { console.error("Storage error:", e); return false; }
+        },
+        loadLocal: (name) => {
+          return localStorage.getItem('blockly_project_' + name);
+        },
+        listProjects: () => {
+          return Object.keys(localStorage)
+            .filter(k => k.startsWith('blockly_project_'))
+            .map(k => k.replace('blockly_project_', ''));
         }
-        // fallback → XML download
-        const xml = Blockly.Xml.domToPrettyText(
-          Blockly.Xml.workspaceToDom(workspace)
-        );
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(new Blob([xml], { type: 'text/xml' }));
-        a.download = 'program.xml';
-        a.click();
-        URL.revokeObjectURL(a.href);
       };
 
+      const ProjectManager = {
+        init: () => {
+          // Wiring up UI buttons
+          document.getElementById('fileMenuBtn').addEventListener('click', (e) => {
+            e.stopPropagation();
+            document.getElementById('fileMenuDropdown').classList.toggle('hidden');
+          });
 
+          document.addEventListener('click', () => {
+            const dropdown = document.getElementById('fileMenuDropdown');
+            if (dropdown && !dropdown.classList.contains('hidden')) {
+              dropdown.classList.add('hidden');
+            }
+          });
+
+          document.getElementById('menuNewProject').onclick = ProjectManager.newProject;
+          document.getElementById('menuLoadProject').onclick = ProjectManager.loadProjectPrompt;
+          document.getElementById('menuSaveProject').onclick = ProjectManager.saveProject;
+          document.getElementById('menuDownloadXml').onclick = ProjectManager.downloadXml;
+          document.getElementById('menuUploadXml').onclick = ProjectManager.uploadXml;
+
+          // Attempt to load last worked on project
+          const lastProject = localStorage.getItem('blockly_last_project');
+          if (lastProject) {
+            const xml = StorageLayer.loadLocal(lastProject);
+            if (xml) {
+              document.getElementById('projectNameInput').value = lastProject;
+              setTimeout(() => ProjectManager.loadContent(xml), 300);
+            }
+          }
+        },
+
+        newProject: () => {
+          if (confirm("Create a new project? Unsaved changes will be lost.")) {
+            workspace.clear();
+            document.getElementById('projectNameInput').value = "Untitled";
+          }
+        },
+
+        saveProject: () => {
+          const xml = Blockly.Xml.domToText(Blockly.Xml.workspaceToDom(workspace));
+          const name = document.getElementById('projectNameInput').value.trim() || "Untitled";
+
+          if (StorageLayer.saveLocal(name, xml)) {
+            // Future-proofing wrapper for Mobile cloud sync
+            if (isMobileApp()) {
+              window.ReactNativeWebView.postMessage(JSON.stringify({ type: "SAVE_CLOUD", name, data: xml }));
+            }
+            alert(`Project '${name}' saved locally!`);
+          } else {
+            alert("Failed to save project to local storage.");
+          }
+        },
+
+        loadProjectPrompt: () => {
+          const projects = StorageLayer.listProjects();
+          if (projects.length === 0) {
+            alert("No saved projects found on this device.");
+            return;
+          }
+          const name = prompt("Saved Local Projects:\n" + projects.join("\n") + "\n\nType the exact project name to load:");
+          if (name && projects.includes(name)) {
+            const xml = StorageLayer.loadLocal(name);
+            if (xml) {
+              workspace.clear();
+              ProjectManager.loadContent(xml);
+              document.getElementById('projectNameInput').value = name;
+            }
+          } else if (name) {
+            alert("Project not found.");
+          }
+        },
+
+        downloadXml: () => {
+          const xml = Blockly.Xml.domToPrettyText(Blockly.Xml.workspaceToDom(workspace));
+          const name = document.getElementById('projectNameInput').value.trim() || "Untitled";
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(new Blob([xml], { type: 'text/xml' }));
+          a.download = name + '.xml';
+          a.click();
+          URL.revokeObjectURL(a.href);
+        },
+
+        uploadXml: async () => {
+          const [f] = await (window.showOpenFilePicker
+            ? await showOpenFilePicker({ types: [{ description: 'XML', accept: { 'text/xml': ['.xml'] } }] }).catch(() => [])
+            : []);
+          let text = '';
+          if (f) {
+            text = await (await f.getFile()).text();
+            document.getElementById('projectNameInput').value = f.name.replace('.xml', '');
+            ProjectManager.loadContent(text);
+          } else {
+            const inp = document.createElement('input');
+            inp.type = 'file';
+            inp.accept = '.xml,text/xml';
+            inp.onchange = async e => {
+              const file = e.target.files[0];
+              if (!file) return;
+              const t = await file.text();
+              document.getElementById('projectNameInput').value = file.name.replace('.xml', '');
+              ProjectManager.loadContent(t);
+            };
+            inp.click();
+          }
+        },
+
+        loadContent: (text) => {
+          if (!text) return;
+          workspace.clear();
+          try {
+            Blockly.Xml.domToWorkspace(Blockly.utils.xml.textToDom(text), workspace);
+          } catch (e) { console.error("Failed to parse project xml", e); }
+        }
+      };
+
+      // Initialize File Menu UI
+      ProjectManager.init();
       document.getElementById('btnboot').onclick = async () => {
         const code = Blockly.Python.workspaceToCode(workspace);
 
@@ -7991,39 +8499,19 @@
         }
       }
 
-      document.getElementById('btnLoad').onclick = async () => {
-        const [f] = await (window.showOpenFilePicker
-          ? await showOpenFilePicker({
-            types: [{ description: 'XML', accept: { 'text/xml': ['.xml'] } }]
-          }).catch(() => [])
-          : []);
-        let text = '';
-        if (f) {
-          text = await (await f.getFile()).text();
-        } else {
-          const inp = document.createElement('input');
-          inp.type = 'file';
-          inp.accept = '.xml,text/xml';
-          inp.onchange = async e => {
-            const file = e.target.files[0];
-            const t = await file.text();
-            loadXml(t);
-          };
-          inp.click();
-          return;
-        }
-        loadXml(text);
-      };
-
-      function loadXml(text) {
-        if (!text) return;
-        workspace.clear();
-        Blockly.Xml.domToWorkspace(Blockly.utils.xml.textToDom(text), workspace);
-      }
-
       document.getElementById('btnClear').onclick = () => {
         workspace.clear();
         updateCode();
+      };
+
+      document.getElementById('btnAITrain').onclick = () => {
+        if (window.ReactNativeWebView && window.ReactNativeWebView.postMessage) {
+          window.ReactNativeWebView.postMessage(JSON.stringify({ type: "OPEN_AI_TRAIN" }));
+        } else if (window.parent && window.parent.postMessage) {
+          window.parent.postMessage(JSON.stringify({ type: "OPEN_AI_TRAIN" }), "*");
+        } else {
+          alert("AI Training Studio is only available inside the Curio app!");
+        }
       };
 
 
@@ -8053,6 +8541,25 @@
   </block>
 </xml>`;
       Blockly.Xml.domToWorkspace(Blockly.utils.xml.textToDom(demo), workspace);
+      // Define Custom AI Blocks
+      Blockly.Blocks['ai_infer'] = {
+        init: function () {
+          this.appendDummyInput()
+            .appendField("🧠 Run AI Inference");
+          this.setPreviousStatement(true, null);
+          this.setNextStatement(true, null);
+          this.setColour("#f54254");
+          this.setTooltip("Trigger the AI inference loop on K230 KPU.");
+          this.setHelpUrl("");
+        }
+      };
+
+      Blockly.Python['ai_infer'] = function (block) {
+        // Output the Python code needed for inference on the device.
+        var code = "run_inference()\n";
+        return code;
+      };
+
     }
 
     window.addEventListener('load', start);

@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AI Training</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+            background: #0f172a;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 560px;
+            padding: 24px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 36px;
+        }
+
+        .header .icon {
+            font-size: 48px;
+            margin-bottom: 12px;
+        }
+
+        .header h1 {
+            font-size: 26px;
+            font-weight: 800;
+            color: #f1f5f9;
+            margin-bottom: 8px;
+        }
+
+        .header p {
+            font-size: 15px;
+            color: #64748b;
+        }
+
+        .cards {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .card {
+            background: #1e293b;
+            border: 2px solid #334155;
+            border-radius: 16px;
+            padding: 24px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            text-decoration: none;
+        }
+
+        .card:hover {
+            border-color: var(--color);
+            background: #1e293b;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+        }
+
+        .card-icon {
+            font-size: 44px;
+            flex-shrink: 0;
+            width: 64px;
+            text-align: center;
+        }
+
+        .card-body {
+            flex: 1;
+        }
+
+        .card-title {
+            font-size: 18px;
+            font-weight: 800;
+            color: #f1f5f9;
+            margin-bottom: 6px;
+        }
+
+        .card-desc {
+            font-size: 13px;
+            color: #64748b;
+            line-height: 1.6;
+            margin-bottom: 10px;
+        }
+
+        .card-tags {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .tag {
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 700;
+            border: 1px solid;
+        }
+
+        .card-arrow {
+            font-size: 22px;
+            color: #475569;
+            flex-shrink: 0;
+            transition: transform 0.2s;
+        }
+
+        .card:hover .card-arrow {
+            transform: translateX(4px);
+            color: var(--color);
+        }
+
+        .card-classify {
+            --color: #7c3aed;
+        }
+
+        .card-classify:hover {
+            border-color: #7c3aed;
+        }
+
+        .card-classify .tag {
+            color: #7c3aed;
+            border-color: #7c3aed;
+            background: #7c3aed18;
+        }
+
+        .card-detect {
+            --color: #0ea5e9;
+        }
+
+        .card-detect:hover {
+            border-color: #0ea5e9;
+        }
+
+        .card-detect .tag {
+            color: #0ea5e9;
+            border-color: #0ea5e9;
+            background: #0ea5e918;
+        }
+
+        .back-row {
+            text-align: center;
+        }
+
+        .back-btn {
+            padding: 10px 20px;
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 8px;
+            color: #64748b;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .back-btn:hover {
+            background: #334155;
+            color: #e2e8f0;
+        }
+
+        /* Animated background dots */
+        .bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            overflow: hidden;
+            z-index: -1;
+        }
+
+        .dot {
+            position: absolute;
+            border-radius: 50%;
+            opacity: 0.04;
+            animation: float linear infinite;
+        }
+
+        @keyframes float {
+            0% {
+                transform: translateY(100vh) scale(0);
+                opacity: 0;
+            }
+
+            10% {
+                opacity: 0.04;
+            }
+
+            90% {
+                opacity: 0.04;
+            }
+
+            100% {
+                transform: translateY(-100px) scale(1);
+                opacity: 0;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Animated background -->
+    <div class="bg" id="bg"></div>
+
+    <div class="container">
+
+        <div class="header">
+            <div class="icon">🤖</div>
+            <h1>Choose Training Mode</h1>
+            <p>Select the type of AI model you want to train for your robot.</p>
+        </div>
+
+        <div class="cards">
+
+            <!-- Classification -->
+            <div class="card card-classify" onclick="openClassify()">
+                <div class="card-icon">🧠</div>
+                <div class="card-body">
+                    <div class="card-title">Image Classification</div>
+                    <div class="card-desc">
+                        Train the AI to recognize what object or scene
+                        is in the camera view. No boxes needed —
+                        just show examples of each class.
+                    </div>
+                    <div class="card-tags">
+                        <span class="tag">Whole image</span>
+                        <span class="tag">Easy to train</span>
+                        <span class="tag">Fast setup</span>
+                    </div>
+                </div>
+                <div class="card-arrow">→</div>
+            </div>
+
+            <!-- Detection -->
+            <div class="card card-detect" onclick="openDetect()">
+                <div class="card-icon">🎯</div>
+                <div class="card-body">
+                    <div class="card-title">Object Detection</div>
+                    <div class="card-desc">
+                        Train the AI to find and locate objects anywhere
+                        in the frame. Draw bounding boxes to teach
+                        the model where objects are.
+                    </div>
+                    <div class="card-tags">
+                        <span class="tag">Bounding boxes</span>
+                        <span class="tag">Multiple objects</span>
+                        <span class="tag">YOLOv8</span>
+                    </div>
+                </div>
+                <div class="card-arrow">→</div>
+            </div>
+
+        </div>
+
+        <div class="back-row">
+            <button class="back-btn" onclick="goBack()">
+                ← Back to Workspace
+            </button>
+        </div>
+
+    </div>
+
+    <script>
+        function openClassify() {
+            const payload = JSON.stringify({ type: 'OPEN_CLASSIFY_TRAIN' });
+            window.parent?.postMessage(payload, '*');
+            window.opener?.postMessage(payload, '*');
+            if (window.ReactNativeWebView) {
+                window.ReactNativeWebView.postMessage(payload);
+            }
+        }
+
+        function openDetect() {
+            const payload = JSON.stringify({ type: 'OPEN_DETECT_TRAIN' });
+            window.parent?.postMessage(payload, '*');
+            window.opener?.postMessage(payload, '*');
+            if (window.ReactNativeWebView) {
+                window.ReactNativeWebView.postMessage(payload);
+            }
+        }
+
+        function goBack() {
+            const payload = JSON.stringify({ type: 'CLOSE_AI_TRAIN' });
+            window.parent?.postMessage(payload, '*');
+            window.opener?.postMessage(payload, '*');
+            if (window.ReactNativeWebView) {
+                window.ReactNativeWebView.postMessage(payload);
+            }
+        }
+
+        // Animated background dots
+        const bg = document.getElementById('bg');
+        const colors = ['#7c3aed', '#0ea5e9', '#f54254', '#10b981'];
+        for (let i = 0; i < 20; i++) {
+            const dot = document.createElement('div');
+            dot.className = 'dot';
+            const size = Math.random() * 80 + 20;
+            dot.style.cssText = `
+        width: ${size}px;
+        height: ${size}px;
+        left: ${Math.random() * 100}%;
+        background: ${colors[Math.floor(Math.random() * colors.length)]};
+        animation-duration: ${Math.random() * 15 + 10}s;
+        animation-delay: ${Math.random() * 10}s;
+    `;
+            bg.appendChild(dot);
+        }
+    </script>
+</body>
+
+</html>

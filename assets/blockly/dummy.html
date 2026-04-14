@@ -2,109 +2,120 @@
 <html>
 <head>
   <meta charset="utf-8">
-  <title>BLE OTA Text Editor</title>
+  <title>Blockly Robotics - Motors & Sensors</title>
+  
+  <script src="https://unpkg.com/blockly@10.4.3/blockly.min.js"></script>
+  <script src="https://unpkg.com/blockly@10.4.3/blocks_compressed.js"></script>
+  <script src="https://unpkg.com/blockly@10.4.3/python_compressed.js"></script>
+  <script src="https://unpkg.com/blockly@10.4.3/msg/en.js"></script>
+
   <style>
-    body {
-      font-family: Arial, sans-serif;
-      padding: 20px;
-    }
-    textarea {
-      width: 100%;
-      height: 220px;
-      font-family: monospace;
-      font-size: 14px;
-    }
-    button {
-      padding: 8px 16px;
-      margin-top: 10px;
-      margin-right: 5px;
-    }
-    #status {
-      margin-top: 12px;
-      font-weight: bold;
-    }
+    body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; padding: 20px; background: #f0f2f5; }
+    #blocklyDiv { height: 500px; width: 100%; border: 2px solid #333; border-radius: 8px; }
+    .container { display: flex; flex-direction: column; gap: 10px; }
+    textarea { width: 100%; height: 120px; font-family: monospace; background: #1e1e1e; color: #dcdcdc; padding: 10px; border-radius: 5px; }
   </style>
 </head>
-
 <body>
 
-<h2>BLE OTA – Text Editor Upload</h2>
+  <div class="container">
+    <h2>🤖 Robot Workspace</h2>
+    <div id="blocklyDiv"></div>
+    
+    <h3>🚀 Generated MicroPython Code:</h3>
+    <textarea id="codeArea" readonly placeholder="Your robot code will appear here..."></textarea>
+  </div>
 
-<textarea id="editor" placeholder="Type or paste your code here..."></textarea>
+  <script>
+    // --- 1. MOTOR MOVE BLOCK ---
+    Blockly.Blocks['motor_move'] = {
+      init: function() {
+        this.jsonInit({
+          "type": "motor_move",
+          "message0": "move motor %1 at speed %2",
+          "args0": [
+            { "type": "field_dropdown", "name": "DIRECTION", "options": [["forward", "FORWARD"], ["backward", "BACKWARD"], ["stop", "STOP"]] },
+            { "type": "input_value", "name": "SPEED", "check": "Number" }
+          ],
+          "previousStatement": null, "nextStatement": null, "colour": 160
+        });
+      }
+    };
 
-<br>
+    // --- 2. ULTRASONIC SENSOR BLOCK ---
+    Blockly.Blocks['sensor_ultrasonic'] = {
+      init: function() {
+        this.jsonInit({
+          "type": "sensor_ultrasonic",
+          "message0": "read distance (cm)",
+          "output": "Number",
+          "colour": 210,
+          "tooltip": "Returns the distance in centimeters from the ultrasonic sensor",
+          "helpUrl": ""
+        });
+      }
+    };
 
-<button onclick="connect()">🔗 Connect BLE</button>
-<button onclick="uploadText()">⬆️ Upload Code</button>
+    // --- 3. PYTHON GENERATORS ---
+    Blockly.Python['motor_move'] = function(block) {
+      const dir = block.getFieldValue('DIRECTION');
+      const speed = Blockly.Python.valueToCode(block, 'SPEED', Blockly.Python.ORDER_ATOMIC) || '0';
+      return `robot.motor_drive("${dir}", ${speed})\n`;
+    };
 
-<div id="status">Status: Not connected</div>
+    Blockly.Python['sensor_ultrasonic'] = function(block) {
+      // This calls a function that should exist in your firmware API
+      const code = 'robot.get_distance_cm()';
+      return [code, Blockly.Python.ORDER_FUNCTION_CALL];
+    };
 
-<script>
-let device, server, service;
-let controlChar, dataChar;
+    // --- 4. TOOLBOX CONFIGURATION ---
+    const toolbox = {
+      "kind": "categoryToolbox",
+      "contents": [
+        {
+          "kind": "category", "name": "Logic", "colour": "210",
+          "contents": [
+            { "kind": "block", "type": "controls_if" },
+            { "kind": "block", "type": "logic_compare" }
+          ]
+        },
+        {
+          "kind": "category", "name": "Motors", "colour": "160",
+          "contents": [
+            {
+              "kind": "block", "type": "motor_move",
+              "inputs": { "SPEED": { "shadow": { "type": "math_number", "fields": { "NUM": 50 } } } }
+            }
+          ]
+        },
+        {
+          "kind": "category", "name": "Sensors", "colour": "210",
+          "contents": [
+            { "kind": "block", "type": "sensor_ultrasonic" }
+          ]
+        },
+        {
+          "kind": "category", "name": "Math", "colour": "230",
+          "contents": [{ "kind": "block", "type": "math_number" }]
+        }
+      ]
+    };
 
-const SERVICE_UUID = "6e400001-b5a3-f393-e0a9-e50e24dcca9e";
-const CONTROL_UUID = "6e400002-b5a3-f393-e0a9-e50e24dcca9e";
-const DATA_UUID    = "6e400003-b5a3-f393-e0a9-e50e24dcca9e";
-
-function setStatus(msg) {
-  document.getElementById("status").innerText = "Status: " + msg;
-}
-
-async function connect() {
-  try {
-    device = await navigator.bluetooth.requestDevice({
-      acceptAllDevices: true,
-      optionalServices: [SERVICE_UUID]
+    // --- 5. INITIALIZATION ---
+    const workspace = Blockly.inject('blocklyDiv', {
+      toolbox: toolbox,
+      trashcan: true,
+      move: { scrollbars: true, drag: true, wheel: true }
     });
 
-    server = await device.gatt.connect();
-    service = await server.getPrimaryService(SERVICE_UUID);
+    function updateCode() {
+      const code = Blockly.Python.workspaceToCode(workspace);
+      document.getElementById('codeArea').value = code || "# Drag blocks to start coding...";
+    }
 
-    controlChar = await service.getCharacteristic(CONTROL_UUID);
-    dataChar = await service.getCharacteristic(DATA_UUID);
-
-    setStatus("Connected to " + device.name);
-  } catch (e) {
-    alert(e);
-  }
-}
-
-async function uploadText() {
-  if (!controlChar || !dataChar) {
-    alert("Connect BLE first");
-    return;
-  }
-
-  const text = document.getElementById("editor").value;
-  if (!text.length) {
-    alert("Editor is empty");
-    return;
-  }
-
-  const encoder = new TextEncoder();
-  const data = encoder.encode(text);
-  const CHUNK_SIZE = 180;
-
-  setStatus("Uploading code...");
-
-  await controlChar.writeValue(encoder.encode("START"));
-
-  for (let i = 0; i < data.length; i += CHUNK_SIZE) {
-    const chunk = data.slice(i, i + CHUNK_SIZE);
-    await dataChar.writeValue(chunk);
-    await sleep(10);   // flow control
-  }
-
-  await controlChar.writeValue(encoder.encode("END"));
-
-  setStatus("Upload complete (" + data.length + " bytes)");
-}
-
-function sleep(ms) {
-  return new Promise(r => setTimeout(r, ms));
-}
-</script>
+    workspace.addChangeListener(updateCode);
+  </script>
 
 </body>
 </html>

@@ -1,0 +1,1212 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Object Detection Training</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: system-ui, sans-serif;
+            background: #0f172a;
+            color: #e2e8f0;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: #1e293b;
+            padding: 12px 20px;
+            border-bottom: 1px solid #334155;
+            flex-shrink: 0;
+        }
+
+        .header h1 {
+            font-size: 16px;
+            font-weight: 700;
+            color: #f1f5f9;
+        }
+
+        .back-btn {
+            padding: 7px 14px;
+            background: #334155;
+            border: none;
+            border-radius: 7px;
+            color: #94a3b8;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .back-btn:hover {
+            background: #475569;
+            color: #fff;
+        }
+
+        .main {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        /* ── Left panel ── */
+        .left-panel {
+            width: 260px;
+            background: #1e293b;
+            border-right: 1px solid #334155;
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+            overflow-y: auto;
+        }
+
+        .panel-section {
+            padding: 14px;
+            border-bottom: 1px solid #334155;
+        }
+
+        .panel-title {
+            font-size: 11px;
+            font-weight: 700;
+            color: #64748b;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 10px;
+        }
+
+        .class-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 10px;
+            border-radius: 7px;
+            cursor: pointer;
+            margin-bottom: 4px;
+            border: 2px solid transparent;
+        }
+
+        .class-item:hover {
+            background: #334155;
+        }
+
+        .class-item.active {
+            border-color: currentColor;
+            background: #334155;
+        }
+
+        .class-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+
+        .class-item-name {
+            flex: 1;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .class-count {
+            font-size: 11px;
+            color: #64748b;
+            background: #0f172a;
+            padding: 2px 6px;
+            border-radius: 10px;
+        }
+
+        .add-class-row {
+            display: flex;
+            gap: 6px;
+            margin-top: 8px;
+        }
+
+        .add-class-input {
+            flex: 1;
+            padding: 7px 10px;
+            background: #0f172a;
+            border: 1px solid #334155;
+            border-radius: 7px;
+            color: #e2e8f0;
+            font-size: 13px;
+            outline: none;
+        }
+
+        .add-class-input:focus {
+            border-color: #7c3aed;
+        }
+
+        .add-class-btn {
+            padding: 7px 12px;
+            background: #7c3aed;
+            border: none;
+            border-radius: 7px;
+            color: #fff;
+            font-weight: 700;
+            cursor: pointer;
+            font-size: 13px;
+        }
+
+        .stat-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+
+        .stat-box {
+            background: #0f172a;
+            border-radius: 7px;
+            padding: 10px;
+            text-align: center;
+        }
+
+        .stat-num {
+            font-size: 22px;
+            font-weight: 800;
+            color: #7c3aed;
+        }
+
+        .stat-lbl {
+            font-size: 11px;
+            color: #64748b;
+            margin-top: 2px;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 11px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            margin-bottom: 8px;
+            transition: opacity 0.2s;
+        }
+
+        .btn:disabled {
+            opacity: 0.35;
+            cursor: not-allowed;
+        }
+
+        .btn:not(:disabled):hover {
+            opacity: 0.85;
+        }
+
+        .btn-capture {
+            background: #0ea5e9;
+            color: #fff;
+        }
+
+        .btn-train {
+            background: #f54254;
+            color: #fff;
+        }
+
+        .btn-export {
+            background: #10b981;
+            color: #fff;
+        }
+
+        .btn-clear {
+            background: #334155;
+            color: #94a3b8;
+        }
+
+        .status-box {
+            padding: 10px 14px;
+            background: #0f172a;
+            border-radius: 7px;
+            font-size: 12px;
+            color: #94a3b8;
+            line-height: 1.6;
+            min-height: 44px;
+        }
+
+        /* ── Center: canvas area ── */
+        .center {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            background: #0f172a;
+            overflow: hidden;
+        }
+
+        .canvas-wrapper {
+            position: relative;
+            cursor: crosshair;
+            border: 2px solid #334155;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        #videoEl {
+            display: block;
+            background: #000;
+        }
+
+        #annotationCanvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            pointer-events: none;
+        }
+
+        #drawCanvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+        }
+
+        .cam-controls {
+            display: flex;
+            gap: 10px;
+            margin-top: 12px;
+        }
+
+        .cam-btn {
+            padding: 9px 18px;
+            border: none;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .cam-btn-start {
+            background: #0ea5e9;
+            color: #fff;
+        }
+
+        .cam-btn-snap {
+            background: #f59e0b;
+            color: #fff;
+        }
+
+        .cam-btn-snap:disabled {
+            opacity: 0.35;
+            cursor: not-allowed;
+        }
+
+        .mode-hint {
+            margin-top: 8px;
+            font-size: 12px;
+            color: #64748b;
+            text-align: center;
+        }
+
+        /* ── Right panel: image gallery ── */
+        .right-panel {
+            width: 220px;
+            background: #1e293b;
+            border-left: 1px solid #334155;
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+        }
+
+        .gallery-header {
+            padding: 12px 14px;
+            border-bottom: 1px solid #334155;
+            font-size: 13px;
+            font-weight: 700;
+            color: #94a3b8;
+        }
+
+        .gallery-scroll {
+            flex: 1;
+            overflow-y: auto;
+            padding: 8px;
+        }
+
+        .gallery-item {
+            position: relative;
+            margin-bottom: 8px;
+            border-radius: 6px;
+            overflow: hidden;
+            border: 2px solid transparent;
+            cursor: pointer;
+        }
+
+        .gallery-item:hover {
+            border-color: #475569;
+        }
+
+        .gallery-item.selected {
+            border-color: #7c3aed;
+        }
+
+        .gallery-item img {
+            width: 100%;
+            display: block;
+        }
+
+        .gallery-item .gallery-del {
+            position: absolute;
+            top: 4px;
+            right: 4px;
+            width: 20px;
+            height: 20px;
+            background: rgba(239, 68, 68, 0.9);
+            border: none;
+            border-radius: 50%;
+            color: #fff;
+            font-size: 10px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .gallery-item .gallery-label {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(0, 0, 0, 0.7);
+            font-size: 10px;
+            padding: 3px 6px;
+            color: #fff;
+        }
+
+        .no-images {
+            text-align: center;
+            color: #475569;
+            font-size: 12px;
+            padding: 20px 10px;
+        }
+
+        /* Progress bar */
+        .progress-wrap {
+            margin-top: 8px;
+            background: #0f172a;
+            border-radius: 4px;
+            overflow: hidden;
+            height: 6px;
+            display: none;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: #7c3aed;
+            transition: width 0.2s;
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-top-color: #fff;
+            border-radius: 50%;
+            animation: spin 0.7s linear infinite;
+            vertical-align: middle;
+            margin-right: 5px;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="header">
+        <button class="back-btn" onclick="goBack()">← Workspace</button>
+        <h1>🎯 Object Detection Training</h1>
+        <div style="font-size:12px;color:#64748b;">
+            Capture → Draw Box → Export
+        </div>
+    </div>
+
+    <div class="main">
+
+        <!-- ── Left panel ── -->
+        <div class="left-panel">
+
+            <!-- Classes -->
+            <div class="panel-section">
+                <div class="panel-title">Classes</div>
+                <div id="classList"></div>
+                <div class="add-class-row">
+                    <input class="add-class-input" id="newClassName" placeholder="Class name..."
+                        onkeydown="if(event.key==='Enter') addClassFromInput()" />
+                    <button class="add-class-btn" onclick="addClassFromInput()">+</button>
+                </div>
+            </div>
+
+            <!-- Stats -->
+            <div class="panel-section">
+                <div class="panel-title">Dataset Stats</div>
+                <div class="stat-grid">
+                    <div class="stat-box">
+                        <div class="stat-num" id="totalImages">0</div>
+                        <div class="stat-lbl">Images</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-num" id="totalBoxes">0</div>
+                        <div class="stat-lbl">Boxes</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Actions -->
+            <div class="panel-section">
+                <div class="panel-title">Actions</div>
+                <button class="btn btn-train" id="exportDataBtn" onclick="exportDataset()" disabled>
+                    📦 Export Dataset
+                </button>
+                <button class="btn btn-export" id="exportOnnxBtn" onclick="openConvertPage()" disabled>
+                    🚀 Convert to K230
+                </button>
+                <button class="btn btn-clear" onclick="clearAll()">
+                    🗑 Clear All
+                </button>
+                <div class="progress-wrap" id="progressWrap">
+                    <div class="progress-fill" id="progressFill" style="width:0%"></div>
+                </div>
+            </div>
+
+            <!-- Status -->
+            <div class="panel-section">
+                <div class="panel-title">Status</div>
+                <div class="status-box" id="statusBox">
+                    Ready. Start webcam and capture images.
+                </div>
+            </div>
+
+        </div>
+
+        <!-- ── Center: camera + annotation ── -->
+        <div class="center">
+            <div class="canvas-wrapper" id="canvasWrapper">
+                <video id="videoEl" width="480" height="360" autoplay playsinline muted></video>
+                <canvas id="annotationCanvas" width="480" height="360"></canvas>
+                <canvas id="drawCanvas" width="480" height="360"></canvas>
+            </div>
+            <div class="cam-controls">
+                <button class="cam-btn cam-btn-start" id="camBtn" onclick="toggleCamera()">
+                    📷 Start Camera
+                </button>
+                <button class="cam-btn cam-btn-snap" id="snapBtn" onclick="snapImage()" disabled>
+                    📸 Capture Frame
+                </button>
+            </div>
+            <div class="mode-hint" id="modeHint">
+                Start camera → Capture frame → Draw box around object
+            </div>
+        </div>
+
+        <!-- ── Right panel: gallery ── -->
+        <div class="right-panel">
+            <div class="gallery-header">
+                Captured Images
+            </div>
+            <div class="gallery-scroll" id="galleryScroll">
+                <div class="no-images">
+                    No images yet.<br>Capture some frames!
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        'use strict';
+
+        const CONVERT_SERVER = 'http://localhost:5001';
+        const CLASS_COLORS = [
+            '#f54254', '#7c3aed', '#0ea5e9',
+            '#10b981', '#f59e0b', '#ec4899',
+            '#8b5cf6', '#06b6d4', '#84cc16'
+        ];
+
+        // ── State ─────────────────────────────────────────────────────
+        let classes = [
+            { id: 1, name: 'Object1', color: '#f54254' },
+            { id: 2, name: 'Object2', color: '#7c3aed' },
+        ];
+        let nextClassId = 3;
+        let activeClassId = 1;
+
+        // Each item: { id, imageData, boxes: [{classId, x,y,w,h normalized}] }
+        let dataset = [];
+        let nextImageId = 1;
+        let selectedImageId = null;
+
+        // Drawing state
+        let camStream = null;
+        let camActive = false;
+        let isDrawing = false;
+        let drawStart = { x: 0, y: 0 };
+        let currentBox = null;
+
+        const videoEl = document.getElementById('videoEl');
+        const annoCanvas = document.getElementById('annotationCanvas');
+        const drawCanvas = document.getElementById('drawCanvas');
+        const annoCtx = annoCanvas.getContext('2d');
+        const drawCtx = drawCanvas.getContext('2d');
+
+        // ── Helpers ───────────────────────────────────────────────────
+        function setStatus(msg) {
+            document.getElementById('statusBox').textContent = msg;
+        }
+
+        function updateStats() {
+            const totalBoxes = dataset.reduce(
+                (s, d) => s + d.boxes.length, 0
+            );
+            document.getElementById('totalImages').textContent =
+                dataset.length;
+            document.getElementById('totalBoxes').textContent =
+                totalBoxes;
+
+            const hasData = dataset.length > 0 && totalBoxes > 0;
+            document.getElementById('exportDataBtn').disabled = !hasData;
+            document.getElementById('exportOnnxBtn').disabled = !hasData;
+        }
+
+        function getClassById(id) {
+            return classes.find(c => c.id === id);
+        }
+
+        function getActiveClass() {
+            return getClassById(activeClassId);
+        }
+
+        // ── Classes ───────────────────────────────────────────────────
+        function renderClasses() {
+            const container = document.getElementById('classList');
+            container.innerHTML = '';
+            classes.forEach(cls => {
+                const div = document.createElement('div');
+                div.className = 'class-item' +
+                    (cls.id === activeClassId ? ' active' : '');
+                div.style.color = cls.color;
+                div.onclick = () => {
+                    activeClassId = cls.id;
+                    renderClasses();
+                    setStatus(`Active class: ${cls.name}`);
+                };
+
+                const count = dataset.reduce(
+                    (s, d) => s + d.boxes.filter(
+                        b => b.classId === cls.id
+                    ).length, 0
+                );
+
+                div.innerHTML = `
+            <div class="class-dot"
+                style="background:${cls.color}"></div>
+            <span class="class-item-name">${cls.name}</span>
+            <span class="class-count">${count}</span>
+            <button onclick="event.stopPropagation();
+                deleteClass(${cls.id})"
+                style="background:none;border:none;
+                       color:#475569;cursor:pointer;
+                       font-size:12px;padding:2px">✕</button>
+        `;
+                container.appendChild(div);
+            });
+        }
+
+        function addClassFromInput() {
+            const input = document.getElementById('newClassName');
+            const name = input.value.trim();
+            if (!name) return;
+            if (classes.find(c => c.name === name)) {
+                alert('Class already exists');
+                return;
+            }
+            const id = nextClassId++;
+            const color = CLASS_COLORS[(id - 1) % CLASS_COLORS.length];
+            classes.push({ id, name, color });
+            activeClassId = id;
+            input.value = '';
+            renderClasses();
+            setStatus(`Added class: ${name}`);
+        }
+
+        function deleteClass(id) {
+            if (classes.length <= 1) {
+                alert('Need at least 1 class');
+                return;
+            }
+            classes = classes.filter(c => c.id !== id);
+            if (activeClassId === id) {
+                activeClassId = classes[0].id;
+            }
+            // Remove boxes of this class from dataset
+            dataset.forEach(d => {
+                d.boxes = d.boxes.filter(b => b.classId !== id);
+            });
+            renderClasses();
+            renderGallery();
+            updateStats();
+        }
+
+        // ── Camera ────────────────────────────────────────────────────
+        async function toggleCamera() {
+            if (camActive) {
+                stopCamera();
+            } else {
+                await startCamera();
+            }
+        }
+
+        async function startCamera() {
+            try {
+                camStream = await navigator.mediaDevices.getUserMedia({
+                    video: { width: 480, height: 360, facingMode: 'user' }
+                });
+                videoEl.srcObject = camStream;
+                await videoEl.play();
+                camActive = true;
+                document.getElementById('camBtn').textContent =
+                    '⏹ Stop Camera';
+                document.getElementById('snapBtn').disabled = false;
+                document.getElementById('modeHint').textContent =
+                    'Camera active → Press Capture Frame to take a photo';
+                setStatus('Camera started. Press Capture Frame to take photos.');
+            } catch (e) {
+                alert('Camera Error: ' + e.message);
+            }
+        }
+
+        function stopCamera() {
+            if (camStream) {
+                camStream.getTracks().forEach(t => t.stop());
+                camStream = null;
+            }
+            camActive = false;
+            document.getElementById('camBtn').textContent =
+                '📷 Start Camera';
+            document.getElementById('snapBtn').disabled = true;
+        }
+
+        // ── Capture frame ─────────────────────────────────────────────
+        function snapImage() {
+            if (!camActive) return;
+
+            const canvas = document.createElement('canvas');
+            canvas.width = 480;
+            canvas.height = 360;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(videoEl, 0, 0, 480, 360);
+
+            // Check black frame
+            const px = ctx.getImageData(0, 0, 8, 8).data;
+            if (Array.from(px).every(v => v < 15)) {
+                setStatus('Frame is black — wait for camera to load');
+                return;
+            }
+
+            const imageData = canvas.toDataURL('image/jpeg', 0.9);
+            const id = nextImageId++;
+
+            dataset.push({ id, imageData, boxes: [] });
+            selectedImageId = id;
+
+            renderGallery();
+            loadImageToAnnotate(id);
+            updateStats();
+            setStatus(
+                `Image ${id} captured. ` +
+                `Draw a box around your ${getActiveClass()?.name || 'object'}.`
+            );
+        }
+
+        // ── Load image for annotation ─────────────────────────────────
+        function loadImageToAnnotate(imageId) {
+            selectedImageId = imageId;
+            const item = dataset.find(d => d.id === imageId);
+            if (!item) return;
+
+            // Draw image on annotation canvas
+            const img = new Image();
+            img.onload = () => {
+                annoCtx.clearRect(0, 0, 480, 360);
+                annoCtx.drawImage(img, 0, 0, 480, 360);
+                redrawBoxes(imageId);
+            };
+            img.src = item.imageData;
+
+            // Pause video while annotating
+            document.getElementById('modeHint').textContent =
+                `Draw box around "${getActiveClass()?.name}" ` +
+                `— click and drag on the image`;
+
+            // Show annotation canvas on top
+            annoCanvas.style.pointerEvents = 'none';
+            drawCanvas.style.pointerEvents = 'auto';
+            videoEl.style.opacity = '0.3';
+
+            // Update gallery selection
+            document.querySelectorAll('.gallery-item').forEach(el => {
+                el.classList.toggle(
+                    'selected',
+                    parseInt(el.dataset.id) === imageId
+                );
+            });
+        }
+
+        function redrawBoxes(imageId) {
+            const item = dataset.find(d => d.id === imageId);
+            if (!item) return;
+
+            // Redraw image
+            const img = new Image();
+            img.onload = () => {
+                annoCtx.clearRect(0, 0, 480, 360);
+                annoCtx.drawImage(img, 0, 0, 480, 360);
+
+                // Draw all boxes
+                item.boxes.forEach((box, i) => {
+                    const cls = getClassById(box.classId);
+                    const color = cls?.color || '#fff';
+                    const x = box.x * 480;
+                    const y = box.y * 360;
+                    const w = box.w * 480;
+                    const h = box.h * 360;
+
+                    annoCtx.strokeStyle = color;
+                    annoCtx.lineWidth = 2;
+                    annoCtx.strokeRect(x, y, w, h);
+
+                    // Label background
+                    annoCtx.fillStyle = color;
+                    annoCtx.fillRect(x, y - 18, w < 80 ? 80 : w, 18);
+
+                    // Label text
+                    annoCtx.fillStyle = '#fff';
+                    annoCtx.font = 'bold 12px system-ui';
+                    annoCtx.fillText(
+                        `${cls?.name || ''} #${i + 1}`,
+                        x + 4, y - 4
+                    );
+                });
+            };
+            img.src = item.imageData;
+        }
+
+        // ── Drawing bounding boxes ────────────────────────────────────
+        drawCanvas.addEventListener('mousedown', (e) => {
+            if (!selectedImageId) return;
+            const rect = drawCanvas.getBoundingClientRect();
+            const scaleX = 480 / rect.width;
+            const scaleY = 360 / rect.height;
+            drawStart = {
+                x: (e.clientX - rect.left) * scaleX,
+                y: (e.clientY - rect.top) * scaleY
+            };
+            isDrawing = true;
+        });
+
+        drawCanvas.addEventListener('mousemove', (e) => {
+            if (!isDrawing) return;
+            const rect = drawCanvas.getBoundingClientRect();
+            const scaleX = 480 / rect.width;
+            const scaleY = 360 / rect.height;
+            const x = (e.clientX - rect.left) * scaleX;
+            const y = (e.clientY - rect.top) * scaleY;
+
+            drawCtx.clearRect(0, 0, 480, 360);
+            const cls = getActiveClass();
+            const color = cls?.color || '#fff';
+
+            drawCtx.strokeStyle = color;
+            drawCtx.lineWidth = 2;
+            drawCtx.setLineDash([5, 3]);
+            drawCtx.strokeRect(
+                drawStart.x,
+                drawStart.y,
+                x - drawStart.x,
+                y - drawStart.y
+            );
+            drawCtx.setLineDash([]);
+        });
+
+        drawCanvas.addEventListener('mouseup', (e) => {
+            if (!isDrawing || !selectedImageId) return;
+            isDrawing = false;
+            drawCtx.clearRect(0, 0, 480, 360);
+
+            const rect = drawCanvas.getBoundingClientRect();
+            const scaleX = 480 / rect.width;
+            const scaleY = 360 / rect.height;
+            const endX = (e.clientX - rect.left) * scaleX;
+            const endY = (e.clientY - rect.top) * scaleY;
+
+            const x = Math.min(drawStart.x, endX);
+            const y = Math.min(drawStart.y, endY);
+            const w = Math.abs(endX - drawStart.x);
+            const h = Math.abs(endY - drawStart.y);
+
+            // Ignore tiny boxes
+            if (w < 10 || h < 10) {
+                setStatus('Box too small — draw a larger box');
+                return;
+            }
+
+            // Save normalized box
+            const item = dataset.find(d => d.id === selectedImageId);
+            if (item) {
+                item.boxes.push({
+                    classId: activeClassId,
+                    x: x / 480,
+                    y: y / 360,
+                    w: w / 480,
+                    h: h / 360
+                });
+                redrawBoxes(selectedImageId);
+                renderGallery();
+                updateStats();
+                renderClasses();
+
+                const cls = getActiveClass();
+                setStatus(
+                    `Box added for "${cls?.name}". ` +
+                    `Capture more or switch class.`
+                );
+            }
+        });
+
+        // Touch support for mobile
+        drawCanvas.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            const touch = e.touches[0];
+            const rect = drawCanvas.getBoundingClientRect();
+            const scaleX = 480 / rect.width;
+            const scaleY = 360 / rect.height;
+            drawStart = {
+                x: (touch.clientX - rect.left) * scaleX,
+                y: (touch.clientY - rect.top) * scaleY
+            };
+            isDrawing = true;
+        }, { passive: false });
+
+        drawCanvas.addEventListener('touchmove', (e) => {
+            e.preventDefault();
+            if (!isDrawing) return;
+            const touch = e.touches[0];
+            const rect = drawCanvas.getBoundingClientRect();
+            const scaleX = 480 / rect.width;
+            const scaleY = 360 / rect.height;
+            const x = (touch.clientX - rect.left) * scaleX;
+            const y = (touch.clientY - rect.top) * scaleY;
+
+            drawCtx.clearRect(0, 0, 480, 360);
+            const cls = getActiveClass();
+            const color = cls?.color || '#fff';
+            drawCtx.strokeStyle = color;
+            drawCtx.lineWidth = 2;
+            drawCtx.setLineDash([5, 3]);
+            drawCtx.strokeRect(
+                drawStart.x, drawStart.y,
+                x - drawStart.x, y - drawStart.y
+            );
+            drawCtx.setLineDash([]);
+        }, { passive: false });
+
+        drawCanvas.addEventListener('touchend', (e) => {
+            e.preventDefault();
+            if (!isDrawing || !selectedImageId) return;
+            isDrawing = false;
+            drawCtx.clearRect(0, 0, 480, 360);
+
+            const touch = e.changedTouches[0];
+            const rect = drawCanvas.getBoundingClientRect();
+            const scaleX = 480 / rect.width;
+            const scaleY = 360 / rect.height;
+            const endX = (touch.clientX - rect.left) * scaleX;
+            const endY = (touch.clientY - rect.top) * scaleY;
+
+            const x = Math.min(drawStart.x, endX);
+            const y = Math.min(drawStart.y, endY);
+            const w = Math.abs(endX - drawStart.x);
+            const h = Math.abs(endY - drawStart.y);
+
+            if (w < 10 || h < 10) return;
+
+            const item = dataset.find(d => d.id === selectedImageId);
+            if (item) {
+                item.boxes.push({
+                    classId: activeClassId,
+                    x: x / 480,
+                    y: y / 360,
+                    w: w / 480,
+                    h: h / 360
+                });
+                redrawBoxes(selectedImageId);
+                renderGallery();
+                updateStats();
+                renderClasses();
+            }
+        }, { passive: false });
+
+        // ── Gallery ───────────────────────────────────────────────────
+        function renderGallery() {
+            const scroll = document.getElementById('galleryScroll');
+            if (dataset.length === 0) {
+                scroll.innerHTML = `
+            <div class="no-images">
+                No images yet.<br>Capture some frames!
+            </div>
+        `;
+                return;
+            }
+
+            scroll.innerHTML = '';
+            dataset.forEach(item => {
+                const div = document.createElement('div');
+                div.className = 'gallery-item' +
+                    (item.id === selectedImageId ? ' selected' : '');
+                div.dataset.id = item.id;
+                div.onclick = () => loadImageToAnnotate(item.id);
+
+                const boxCount = item.boxes.length;
+                const cls = item.boxes.length > 0
+                    ? getClassById(item.boxes[0].classId)
+                    : null;
+
+                div.innerHTML = `
+            <img src="${item.imageData}" alt="frame"/>
+            <button class="gallery-del"
+                onclick="event.stopPropagation();
+                    deleteImage(${item.id})">✕</button>
+            <div class="gallery-label">
+                ${boxCount} box${boxCount !== 1 ? 'es' : ''}
+                ${cls ? '· ' + cls.name : ''}
+            </div>
+        `;
+                scroll.appendChild(div);
+            });
+        }
+
+        function deleteImage(id) {
+            dataset = dataset.filter(d => d.id !== id);
+            if (selectedImageId === id) {
+                selectedImageId = null;
+                annoCtx.clearRect(0, 0, 480, 360);
+                videoEl.style.opacity = '1';
+                drawCanvas.style.pointerEvents = 'none';
+            }
+            renderGallery();
+            updateStats();
+            setStatus('Image deleted.');
+        }
+
+        // ── Export dataset as YOLO zip ────────────────────────────────
+        async function exportDataset() {
+            const totalBoxes = dataset.reduce(
+                (s, d) => s + d.boxes.length, 0
+            );
+            if (totalBoxes === 0) {
+                alert('Draw bounding boxes on your images first');
+                return;
+            }
+
+            setStatus('Preparing dataset zip...');
+
+            // Load JSZip
+            await loadScript(
+                'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js'
+            );
+
+            const zip = new JSZip();
+            const imagesTrainFolder = zip.folder('images/train');
+            const labelsTrainFolder = zip.folder('labels/train');
+            const imagesValFolder = zip.folder('images/val');
+            const labelsValFolder = zip.folder('labels/val');
+
+            // Split 80% train 20% val
+            const shuffled = [...dataset].sort(() => Math.random() - 0.5);
+            const splitIdx = Math.floor(shuffled.length * 0.8);
+            const trainData = shuffled.slice(0, splitIdx);
+            const valData = shuffled.slice(splitIdx);
+
+            // Add train images and labels
+            for (let i = 0; i < trainData.length; i++) {
+                const item = trainData[i];
+                const filename = `img_${String(i).padStart(4, '0')}`;
+
+                // Image
+                const imgData = item.imageData.split(',')[1];
+                imagesTrainFolder.file(`${filename}.jpg`, imgData, {
+                    base64: true
+                });
+
+                // YOLO label file
+                const labelLines = item.boxes.map(box => {
+                    const classIdx = classes.findIndex(
+                        c => c.id === box.classId
+                    );
+                    const cx = box.x + box.w / 2;
+                    const cy = box.y + box.h / 2;
+                    return `${classIdx} ${cx.toFixed(6)} ${cy.toFixed(6)} ` +
+                        `${box.w.toFixed(6)} ${box.h.toFixed(6)}`;
+                }).join('\n');
+
+                labelsTrainFolder.file(`${filename}.txt`, labelLines);
+            }
+
+            // Add val images and labels
+            for (let i = 0; i < valData.length; i++) {
+                const item = valData[i];
+                const filename = `val_${String(i).padStart(4, '0')}`;
+
+                const imgData = item.imageData.split(',')[1];
+                imagesValFolder.file(`${filename}.jpg`, imgData, {
+                    base64: true
+                });
+
+                const labelLines = item.boxes.map(box => {
+                    const classIdx = classes.findIndex(
+                        c => c.id === box.classId
+                    );
+                    const cx = box.x + box.w / 2;
+                    const cy = box.y + box.h / 2;
+                    return `${classIdx} ${cx.toFixed(6)} ${cy.toFixed(6)} ` +
+                        `${box.w.toFixed(6)} ${box.h.toFixed(6)}`;
+                }).join('\n');
+
+                labelsValFolder.file(`${filename}.txt`, labelLines);
+            }
+
+            // data.yaml
+            const yamlContent =
+                `path: ./dataset\n` +
+                `train: images/train\n` +
+                `val: images/val\n\n` +
+                `nc: ${classes.length}\n` +
+                `names:\n` +
+                classes.map(c => `  - ${c.name}`).join('\n');
+
+            zip.file('data.yaml', yamlContent);
+
+            // train.py script
+            const trainScript =
+                `from ultralytics import YOLO\n\n` +
+                `model = YOLO('yolov8n.pt')\n\n` +
+                `results = model.train(\n` +
+                `    data='data.yaml',\n` +
+                `    epochs=100,\n` +
+                `    imgsz=320,\n` +
+                `    batch=16,\n` +
+                `    name='k230_model',\n` +
+                `    device='cpu'\n` +
+                `)\n\n` +
+                `# Export to ONNX\n` +
+                `best = YOLO(results.save_dir / 'weights/best.pt')\n` +
+                `best.export(format='onnx', imgsz=320, opset=13, simplify=True)\n` +
+                `print('Done! Upload best.onnx to convert_yolo.html')\n`;
+
+            zip.file('train.py', trainScript);
+
+            // README
+            const readme =
+                `# YOLOv8 Dataset\n\n` +
+                `Classes: ${classes.map(c => c.name).join(', ')}\n` +
+                `Train images: ${trainData.length}\n` +
+                `Val images: ${valData.length}\n` +
+                `Total boxes: ${totalBoxes}\n\n` +
+                `## How to train:\n` +
+                `1. pip install ultralytics\n` +
+                `2. Extract this zip\n` +
+                `3. python train.py\n` +
+                `4. Upload best.onnx to convert_yolo.html\n`;
+
+            zip.file('README.md', readme);
+
+            // Generate and download zip
+            const blob = await zip.generateAsync({ type: 'blob' });
+            downloadBlob(blob, 'yolo_dataset.zip');
+
+            setStatus(
+                `Dataset exported!\n` +
+                `Train: ${trainData.length} images, ` +
+                `Val: ${valData.length} images.\n` +
+                `Extract zip and run: python train.py`
+            );
+        }
+
+        // ── Open convert page ─────────────────────────────────────────
+        function openConvertPage() {
+            window.open('./convert_yolo.html', '_blank');
+        }
+
+        // ── Clear all ─────────────────────────────────────────────────
+        function clearAll() {
+            if (!confirm('Clear all images and boxes?')) return;
+            dataset = [];
+            selectedImageId = null;
+            annoCtx.clearRect(0, 0, 480, 360);
+            videoEl.style.opacity = '1';
+            drawCanvas.style.pointerEvents = 'none';
+            renderGallery();
+            renderClasses();
+            updateStats();
+            setStatus('Cleared.');
+        }
+
+        // ── Navigation ────────────────────────────────────────────────
+        function goBack() {
+            stopCamera();
+            const payload = JSON.stringify({ type: 'CLOSE_AI_TRAIN' });
+            window.parent?.postMessage(payload, '*');
+            window.opener?.postMessage(payload, '*');
+            if (window.ReactNativeWebView) {
+                window.ReactNativeWebView.postMessage(payload);
+            }
+        }
+
+        // ── Utils ─────────────────────────────────────────────────────
+        function downloadBlob(blob, filename) {
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+
+        function loadScript(src) {
+            return new Promise((resolve, reject) => {
+                if (document.querySelector(`script[src="${src}"]`)) {
+                    resolve(); return;
+                }
+                const s = document.createElement('script');
+                s.src = src;
+                s.onload = resolve;
+                s.onerror = reject;
+                document.head.appendChild(s);
+            });
+        }
+
+        // ── Init ──────────────────────────────────────────────────────
+        renderClasses();
+        renderGallery();
+        updateStats();
+    </script>
+</body>
+
+</html>

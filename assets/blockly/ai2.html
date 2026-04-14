@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="utf-8" />
+    <title>Convert YOLO to K230</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: system-ui, sans-serif;
+            background: #f8fafc;
+            padding: 40px;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            font-size: 22px;
+            font-weight: 700;
+            color: #1e293b;
+            margin-bottom: 8px;
+        }
+
+        p {
+            font-size: 14px;
+            color: #64748b;
+            margin-bottom: 24px;
+        }
+
+        .card {
+            background: #fff;
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+            margin-bottom: 16px;
+        }
+
+        label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            color: #374151;
+            margin-bottom: 6px;
+        }
+
+        input[type="file"],
+        input[type="text"],
+        input[type="number"] {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1.5px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 14px;
+            margin-bottom: 16px;
+            outline: none;
+        }
+
+        input:focus {
+            border-color: #7c3aed;
+        }
+
+        .convert-btn {
+            width: 100%;
+            padding: 14px;
+            background: #7c3aed;
+            color: #fff;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 800;
+            cursor: pointer;
+        }
+
+        .convert-btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .status {
+            margin-top: 16px;
+            padding: 12px 16px;
+            background: #f1f5f9;
+            border-radius: 8px;
+            font-size: 13px;
+            color: #475569;
+            min-height: 44px;
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 14px;
+            height: 14px;
+            border: 2px solid rgba(124, 58, 237, 0.3);
+            border-top-color: #7c3aed;
+            border-radius: 50%;
+            animation: spin 0.7s linear infinite;
+            vertical-align: middle;
+            margin-right: 6px;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>Convert YOLOv8 → K230</h1>
+    <p>Upload your exported ONNX model to convert it for K230 board.</p>
+
+    <div class="card">
+        <label>ONNX Model File (best.onnx)</label>
+        <input type="file" id="onnxFile" accept=".onnx" />
+
+        <label>Class Names (comma separated)</label>
+        <input type="text" id="classNames" placeholder="e.g. person, car, bottle" value="Class1, Class2" />
+
+        <label>Image Size (default 320)</label>
+        <input type="number" id="imgSize" value="320" />
+
+        <button class="convert-btn" id="convertBtn" onclick="convertModel()">
+            Convert to .kmodel
+        </button>
+    </div>
+
+    <div class="status" id="status">
+        Ready. Upload your ONNX file and click Convert.
+    </div>
+
+    <script>
+        const SERVER = 'http://localhost:5001';
+
+        function setStatus(msg, loading = false) {
+            document.getElementById('status').innerHTML =
+                loading
+                    ? `<span class="spinner"></span>${msg}`
+                    : msg;
+        }
+
+        function downloadBlob(blob, filename) {
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+
+        async function convertModel() {
+            const onnxInput = document.getElementById('onnxFile');
+            const namesInput = document.getElementById('classNames');
+            const sizeInput = document.getElementById('imgSize');
+            const btn = document.getElementById('convertBtn');
+
+            if (!onnxInput.files[0]) {
+                alert('Please select an ONNX file first');
+                return;
+            }
+
+            const labels = namesInput.value
+                .split(',')
+                .map(s => s.trim())
+                .filter(Boolean);
+
+            if (labels.length === 0) {
+                alert('Please enter class names');
+                return;
+            }
+
+            const imgSize = parseInt(sizeInput.value) || 320;
+
+            btn.disabled = true;
+            setStatus('Uploading ONNX file...', true);
+
+            try {
+                const formData = new FormData();
+                formData.append('onnx_file', onnxInput.files[0]);
+                formData.append('labels', JSON.stringify(labels));
+                formData.append('img_size', imgSize);
+
+                setStatus('Converting ONNX → kmodel (this takes 2-5 min)...', true);
+
+                const resp = await fetch(`${SERVER}/convert-onnx`, {
+                    method: 'POST',
+                    body: formData,
+                });
+
+                if (!resp.ok) {
+                    const err = await resp.json().catch(() => ({
+                        error: 'Server error'
+                    }));
+                    throw new Error(err.error || `Error ${resp.status}`);
+                }
+
+                setStatus('Unpacking files...', true);
+                const zipBlob = await resp.blob();
+
+                // Unpack zip
+                const script = document.createElement('script');
+                script.src = 'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js';
+                script.onload = async () => {
+                    const zip = await JSZip.loadAsync(zipBlob);
+
+                    const kmodelFile = zip.file('model.kmodel');
+                    if (kmodelFile) {
+                        downloadBlob(
+                            await kmodelFile.async('blob'),
+                            'model.kmodel'
+                        );
+                    }
+
+                    await new Promise(r => setTimeout(r, 500));
+
+                    const labelsFile = zip.file('labels.txt');
+                    if (labelsFile) {
+                        downloadBlob(
+                            await labelsFile.async('blob'),
+                            'labels.txt'
+                        );
+                    }
+
+                    setStatus(
+                        '✅ Done! model.kmodel and labels.txt downloaded.<br>' +
+                        'Copy both to /sdcard/models/ on your K230.'
+                    );
+                };
+                document.head.appendChild(script);
+
+            } catch (e) {
+                console.error(e);
+                setStatus('❌ Error: ' + e.message);
+            } finally {
+                btn.disabled = false;
+            }
+        }
+    </script>
+</body>
+
+</html>

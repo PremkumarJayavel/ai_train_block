@@ -1,0 +1,1502 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Model Training</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.10.0/dist/tf.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+            background: #f8fafc;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: #fff;
+            padding: 12px 20px;
+            border-bottom: 1px solid #e2e8f0;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+            flex-shrink: 0;
+        }
+
+        .back-btn {
+            padding: 8px 14px;
+            background: #f1f5f9;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+            color: #475569;
+        }
+
+        .back-btn:hover {
+            background: #e2e8f0;
+        }
+
+        .header h1 {
+            font-size: 18px;
+            font-weight: 700;
+            color: #1e293b;
+        }
+
+        .deploy-btn {
+            padding: 8px 16px;
+            background: #f54254;
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 700;
+            transition: opacity 0.2s;
+        }
+
+        .deploy-btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .deploy-btn:not(:disabled):hover {
+            opacity: 0.85;
+        }
+
+        .status-bar {
+            background: #f1f5f9;
+            padding: 6px 20px;
+            font-size: 13px;
+            color: #475569;
+            min-height: 30px;
+            flex-shrink: 0;
+        }
+
+        .columns {
+            display: flex;
+            flex-direction: row;
+            gap: 16px;
+            padding: 16px;
+            overflow-x: auto;
+            overflow-y: auto;
+            flex: 1;
+            align-items: flex-start;
+        }
+
+        .col {
+            width: 340px;
+            flex-shrink: 0;
+        }
+
+        .col-title {
+            font-size: 15px;
+            font-weight: 700;
+            color: #374151;
+            margin-bottom: 12px;
+        }
+
+        .arrow {
+            display: flex;
+            align-items: flex-start;
+            padding-top: 180px;
+            font-size: 28px;
+            color: #cbd5e1;
+            flex-shrink: 0;
+        }
+
+        .class-card {
+            background: #fff;
+            border-radius: 12px;
+            padding: 14px;
+            margin-bottom: 12px;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+            border-left: 4px solid #ccc;
+        }
+
+        .class-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+
+        .class-name {
+            flex: 1;
+            font-size: 15px;
+            font-weight: 700;
+            border: none;
+            border-bottom: 1.5px solid #e2e8f0;
+            outline: none;
+            background: transparent;
+            padding-bottom: 2px;
+        }
+
+        .sample-count {
+            font-size: 12px;
+            color: #94a3b8;
+            white-space: nowrap;
+        }
+
+        .remove-btn {
+            background: none;
+            border: none;
+            color: #94a3b8;
+            cursor: pointer;
+            font-size: 14px;
+            padding: 2px 4px;
+        }
+
+        .remove-btn:hover {
+            color: #ef4444;
+        }
+
+        .cam-area {
+            margin-bottom: 8px;
+        }
+
+        .add-btns {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 4px;
+        }
+
+        .add-btn {
+            flex: 1;
+            padding: 10px;
+            border-radius: 8px;
+            border: 1.5px solid;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+            background: transparent;
+            transition: opacity 0.15s;
+        }
+
+        .add-btn:hover {
+            opacity: 0.75;
+        }
+
+        .live-video {
+            width: 100%;
+            height: 160px;
+            object-fit: cover;
+            border-radius: 8px;
+            background: #000;
+            display: block;
+        }
+
+        .cam-btns {
+            display: flex;
+            gap: 8px;
+            margin-top: 8px;
+        }
+
+        .hold-btn {
+            flex: 1;
+            padding: 10px;
+            border: none;
+            border-radius: 8px;
+            color: #fff;
+            font-weight: 700;
+            cursor: pointer;
+            font-size: 13px;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        .stop-cam-btn {
+            padding: 10px 14px;
+            border: none;
+            border-radius: 8px;
+            background: #f1f5f9;
+            color: #64748b;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .thumbs {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            margin-top: 8px;
+        }
+
+        .thumb-wrap {
+            position: relative;
+        }
+
+        .thumb-wrap img {
+            width: 54px;
+            height: 54px;
+            object-fit: cover;
+            border-radius: 6px;
+            display: block;
+        }
+
+        .thumb-del {
+            position: absolute;
+            top: -4px;
+            right: -4px;
+            width: 16px;
+            height: 16px;
+            background: #ef4444;
+            color: #fff;
+            border: none;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 9px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            line-height: 1;
+        }
+
+        .add-class-btn {
+            border: 2px dashed #e2e8f0;
+            border-radius: 10px;
+            padding: 14px;
+            text-align: center;
+            color: #94a3b8;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 14px;
+            background: none;
+            width: 100%;
+            margin-top: 4px;
+            transition: border-color 0.15s;
+        }
+
+        .add-class-btn:hover {
+            border-color: #94a3b8;
+        }
+
+        .train-card {
+            background: #fff;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+        }
+
+        .state-ready {
+            text-align: center;
+            padding: 20px 0;
+        }
+
+        .state-ready .icon {
+            font-size: 36px;
+            margin-bottom: 8px;
+        }
+
+        .state-ready h3 {
+            font-size: 15px;
+            font-weight: 600;
+            color: #374151;
+            margin-bottom: 4px;
+        }
+
+        .state-ready p {
+            font-size: 12px;
+            color: #94a3b8;
+        }
+
+        .state-progress {
+            text-align: center;
+            padding: 20px 0;
+        }
+
+        .progress-pct {
+            font-size: 32px;
+            font-weight: 800;
+            color: #f54254;
+            margin-bottom: 8px;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 6px;
+            background: #f1f5f9;
+            border-radius: 3px;
+            overflow: hidden;
+            margin-bottom: 8px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: #f54254;
+            border-radius: 3px;
+            transition: width 0.2s ease;
+        }
+
+        .progress-label {
+            font-size: 13px;
+            color: #94a3b8;
+        }
+
+        .state-done {
+            text-align: center;
+            padding: 16px 0;
+        }
+
+        .state-done .icon {
+            font-size: 36px;
+            margin-bottom: 8px;
+        }
+
+        .state-done h3 {
+            font-size: 17px;
+            font-weight: 700;
+            color: #10b981;
+            margin-bottom: 4px;
+        }
+
+        .state-done p {
+            font-size: 13px;
+            color: #94a3b8;
+        }
+
+        .retrain-btn {
+            margin-top: 8px;
+            padding: 6px 16px;
+            background: #f1f5f9;
+            border: none;
+            border-radius: 6px;
+            color: #64748b;
+            font-weight: 600;
+            font-size: 13px;
+            cursor: pointer;
+        }
+
+        .train-btn {
+            width: 100%;
+            padding: 14px;
+            background: #f54254;
+            color: #fff;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 800;
+            cursor: pointer;
+            margin-top: 16px;
+            transition: opacity 0.2s;
+        }
+
+        .train-btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .train-btn:not(:disabled):hover {
+            opacity: 0.85;
+        }
+
+        .stats {
+            margin-top: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .stat-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .stat-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+
+        .stat-name {
+            flex: 1;
+            font-size: 13px;
+            color: #374151;
+            font-weight: 500;
+        }
+
+        .stat-count {
+            font-size: 13px;
+            color: #94a3b8;
+            font-weight: 600;
+        }
+
+        .test-card {
+            background: #fff;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+        }
+
+        .test-video {
+            width: 100%;
+            height: 180px;
+            object-fit: cover;
+            border-radius: 8px;
+            background: #000;
+            display: none;
+            margin-bottom: 8px;
+        }
+
+        .action-btn {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 10px;
+            font-size: 15px;
+            font-weight: 800;
+            cursor: pointer;
+            margin-top: 8px;
+            color: #fff;
+            transition: opacity 0.2s;
+        }
+
+        .action-btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .action-btn:not(:disabled):hover {
+            opacity: 0.85;
+        }
+
+        .btn-test {
+            background: #0ea5e9;
+        }
+
+        .btn-deploy {
+            background: #7c3aed;
+        }
+
+        .btn-export {
+            background: #10b981;
+        }
+
+        .results {
+            margin: 12px 0;
+        }
+
+        .results h4 {
+            font-size: 14px;
+            font-weight: 600;
+            color: #374151;
+            margin-bottom: 10px;
+        }
+
+        .result-best {
+            color: #f54254;
+        }
+
+        .result-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .result-label {
+            width: 70px;
+            font-size: 12px;
+            color: #374151;
+            font-weight: 600;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .result-bar-bg {
+            flex: 1;
+            height: 10px;
+            background: #f1f5f9;
+            border-radius: 5px;
+            overflow: hidden;
+        }
+
+        .result-bar-fill {
+            height: 100%;
+            border-radius: 5px;
+            transition: width 0.15s;
+        }
+
+        .result-pct {
+            width: 40px;
+            font-size: 12px;
+            color: #475569;
+            text-align: right;
+            font-weight: 600;
+        }
+
+        .hint {
+            font-size: 12px;
+            color: #94a3b8;
+            text-align: center;
+            margin-top: 12px;
+            line-height: 1.6;
+        }
+
+        .tips-box {
+            background: #f0fdf4;
+            border: 1px solid #86efac;
+            border-radius: 8px;
+            padding: 10px 14px;
+            margin-top: 10px;
+            font-size: 12px;
+            color: #166534;
+            line-height: 1.6;
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid rgba(255, 255, 255, 0.4);
+            border-top-color: #fff;
+            border-radius: 50%;
+            animation: spin 0.7s linear infinite;
+            vertical-align: middle;
+            margin-right: 6px;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="header">
+        <button class="back-btn" onclick="goBack()">← Workspace</button>
+        <h1>Model Training</h1>
+        <button class="deploy-btn" id="deployHeaderBtn" onclick="deployToBlockly()" disabled>
+            Deploy to Blocks →
+        </button>
+    </div>
+
+    <div class="status-bar" id="statusBar"></div>
+
+    <div class="columns">
+
+        <!-- Column 1: Collect -->
+        <div class="col">
+            <div class="col-title">1. Collect Images</div>
+            <div id="classList"></div>
+            <button class="add-class-btn" onclick="addClass()">
+                + Add a Class
+            </button>
+            <div class="tips-box">
+                💡 <b>Tips for better accuracy:</b><br>
+                • Collect 30+ images per class<br>
+                • Use different angles and distances<br>
+                • Keep classes visually very different<br>
+                • Same lighting as test environment
+            </div>
+        </div>
+
+        <div class="arrow">→</div>
+
+        <!-- Column 2: Train -->
+        <div class="col">
+            <div class="col-title">2. Train Model</div>
+            <div class="train-card">
+                <div id="trainStateBox">
+                    <div class="state-ready">
+                        <div class="icon">🧠</div>
+                        <h3>Ready to train.</h3>
+                        <p>Add at least 10 images per class<br>
+                            then press Train.</p>
+                    </div>
+                </div>
+                <button class="train-btn" id="trainBtn" onclick="trainModel()">
+                    Train Model
+                </button>
+                <div class="stats" id="statsList"></div>
+            </div>
+        </div>
+
+        <div class="arrow">→</div>
+
+        <!-- Column 3: Preview & Deploy -->
+        <div class="col">
+            <div class="col-title">3. Preview &amp; Deploy</div>
+            <div class="test-card">
+                <video id="testVideo" class="test-video" autoplay playsinline muted></video>
+                <button class="action-btn btn-test" id="testBtn" onclick="toggleTestWebcam()" disabled>
+                    Test with Webcam
+                </button>
+                <div class="results" id="resultsBox" style="display:none"></div>
+                <button class="action-btn btn-deploy" id="deployCardBtn" onclick="deployToBlockly()" disabled>
+                    Deploy to Blockly
+                </button>
+                <button class="action-btn btn-export" id="exportBtn" onclick="exportKmodel()" disabled>
+                    Export .kmodel for K230
+                </button>
+                <p class="hint">
+                    <b>Deploy</b> adds AI blocks to Blockly workspace.<br>
+                    <b>Export</b> downloads model.kmodel + labels.txt.
+                </p>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        'use strict';
+
+        const CONVERT_SERVER = 'http://localhost:5001';
+
+        let classes = [
+            { id: 1, name: 'Class1', images: [], color: '#f54254' },
+            { id: 2, name: 'Class2', images: [], color: '#7c3aed' },
+        ];
+        let nextClassId = 3;
+        const CLASS_COLORS = [
+            '#f54254', '#7c3aed', '#0ea5e9',
+            '#10b981', '#f59e0b', '#ec4899'
+        ];
+
+        // ── Module level model storage ────────────────────────────────
+        let truncatedModel = null;   // MobileNet feature extractor
+        let headModel = null;   // classifier head
+        let classNamesCopy = [];     // class names at training time
+        let trained = false;
+        let mobilenetLoaded = false;
+
+        let activeCamIdx = null;
+        let activeCamStream = null;
+        let captureTimer = null;
+        let testWebcamActive = false;
+        let testTimer = null;
+
+        // ══════════════════════════════════════════════════════════════
+        // HELPERS
+        // ══════════════════════════════════════════════════════════════
+        function setStatus(msg) {
+            document.getElementById('statusBar').textContent = msg;
+        }
+
+        function updateButtons() {
+            ['deployHeaderBtn', 'deployCardBtn', 'exportBtn', 'testBtn']
+                .forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) el.disabled = !trained;
+                });
+        }
+
+        function downloadBlob(blob, filename) {
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+
+        // ── Extract MobileNet features from image element ─────────────
+        function extractFeatures(imgEl) {
+            if (!truncatedModel) return null;
+            return tf.tidy(() => {
+                const tensor = tf.browser.fromPixels(imgEl)
+                    .resizeBilinear([224, 224])
+                    .toFloat()
+                    .div(127.5)
+                    .sub(1.0)
+                    .expandDims(0);
+                return truncatedModel.predict(tensor).flatten();
+            });
+        }
+
+        // ── Predict from video/image element ─────────────────────────
+        function predictFromElement(el) {
+            if (!truncatedModel || !headModel) return null;
+            return tf.tidy(() => {
+                const tensor = tf.browser.fromPixels(el)
+                    .resizeBilinear([224, 224])
+                    .toFloat()
+                    .div(127.5)
+                    .sub(1.0)
+                    .expandDims(0);
+                // MUST go through MobileNet first
+                const features = truncatedModel.predict(tensor)
+                    .flatten()
+                    .expandDims(0);
+                const probs = headModel.predict(features).dataSync();
+                return classNamesCopy.map((name, i) => ({
+                    className: name,
+                    probability: probs[i]
+                }));
+            });
+        }
+
+        // ══════════════════════════════════════════════════════════════
+        // RENDER
+        // ══════════════════════════════════════════════════════════════
+        function render() {
+            renderClasses();
+            renderStats();
+        }
+
+        function renderClasses() {
+            const container = document.getElementById('classList');
+            container.innerHTML = '';
+
+            classes.forEach((cls, idx) => {
+                const card = document.createElement('div');
+                card.className = 'class-card';
+                card.style.borderLeftColor = cls.color;
+
+                const thumbsHtml = cls.images.map((img, imgIdx) => `
+            <div class="thumb-wrap">
+                <img src="${img.url}" alt="sample"/>
+                <button class="thumb-del"
+                    onclick="removeImage(${idx},${imgIdx})">✕</button>
+            </div>
+        `).join('');
+
+                const camHtml = activeCamIdx === idx ? `
+            <div class="cam-area">
+                <video id="liveVideo" class="live-video"
+                    autoplay playsinline muted></video>
+                <div class="cam-btns">
+                    <button class="hold-btn"
+                        style="background:${cls.color}"
+                        onmousedown="startHold(${idx})"
+                        onmouseup="stopHold()"
+                        onmouseleave="stopHold()"
+                        ontouchstart="startHold(${idx})"
+                        ontouchend="stopHold()"
+                    >Hold to Capture</button>
+                    <button class="stop-cam-btn"
+                        onclick="stopCapture()">Stop</button>
+                </div>
+            </div>
+        ` : `
+            <div class="add-btns">
+                <button class="add-btn"
+                    style="color:${cls.color};border-color:${cls.color};
+                           background:${cls.color}18"
+                    onclick="startCapture(${idx})"
+                >📷 Webcam</button>
+                <button class="add-btn"
+                    style="color:${cls.color};border-color:${cls.color};
+                           background:${cls.color}18"
+                    onclick="uploadImages(${idx})"
+                >⬆ Upload</button>
+            </div>
+        `;
+
+                card.innerHTML = `
+            <div class="class-header">
+                <input class="class-name"
+                    style="color:${cls.color}"
+                    value="${cls.name}"
+                    onchange="renameClass(${idx}, this.value)"
+                    oninput="renameClass(${idx}, this.value)"
+                />
+                <span class="sample-count" id="count-${idx}">
+                    ${cls.images.length} samples
+                </span>
+                <button class="remove-btn"
+                    onclick="removeClass(${idx})">✕</button>
+            </div>
+            ${camHtml}
+            <div class="thumbs" id="thumbs-${idx}">${thumbsHtml}</div>
+        `;
+
+                container.appendChild(card);
+
+                if (activeCamIdx === idx && activeCamStream) {
+                    requestAnimationFrame(() => {
+                        const v = document.getElementById('liveVideo');
+                        if (v && !v.srcObject) {
+                            v.srcObject = activeCamStream;
+                            v.play().catch(() => { });
+                        }
+                    });
+                }
+            });
+        }
+
+        function renderStats() {
+            document.getElementById('statsList').innerHTML =
+                classes.map(cls => `
+            <div class="stat-row">
+                <div class="stat-dot"
+                    style="background:${cls.color}"></div>
+                <span class="stat-name">${cls.name}</span>
+                <span class="stat-count">${cls.images.length}</span>
+            </div>
+        `).join('');
+        }
+
+        // ══════════════════════════════════════════════════════════════
+        // CLASS MANAGEMENT
+        // ══════════════════════════════════════════════════════════════
+        function addClass() {
+            const id = nextClassId++;
+            classes.push({
+                id,
+                name: `Class${id}`,
+                images: [],
+                color: CLASS_COLORS[(id - 1) % CLASS_COLORS.length]
+            });
+            render();
+        }
+
+        function removeClass(idx) {
+            if (classes.length <= 2) {
+                alert('Need at least 2 classes');
+                return;
+            }
+            if (activeCamIdx === idx) stopCapture();
+            classes.splice(idx, 1);
+            render();
+        }
+
+        function renameClass(idx, name) {
+            classes[idx].name = name;
+            renderStats();
+        }
+
+        function removeImage(classIdx, imgIdx) {
+            classes[classIdx].images.splice(imgIdx, 1);
+            const countEl = document.getElementById(`count-${classIdx}`);
+            if (countEl) countEl.textContent =
+                `${classes[classIdx].images.length} samples`;
+            const thumbs = document.getElementById(`thumbs-${classIdx}`);
+            if (thumbs) thumbs.children[imgIdx]?.remove();
+            renderStats();
+        }
+
+        // ══════════════════════════════════════════════════════════════
+        // WEBCAM CAPTURE
+        // ══════════════════════════════════════════════════════════════
+        async function startCapture(classIdx) {
+            try {
+                if (activeCamStream) {
+                    activeCamStream.getTracks().forEach(t => t.stop());
+                    activeCamStream = null;
+                }
+                const stream = await navigator.mediaDevices.getUserMedia({
+                    video: { width: 224, height: 224, facingMode: 'user' }
+                });
+                activeCamStream = stream;
+                activeCamIdx = classIdx;
+                render();
+                requestAnimationFrame(() => {
+                    const v = document.getElementById('liveVideo');
+                    if (v) {
+                        v.srcObject = stream;
+                        v.play().catch(e => console.warn('play error:', e));
+                    }
+                });
+            } catch (e) {
+                alert('Camera Error: ' + e.message);
+            }
+        }
+
+        function captureFrame(classIdx) {
+            const video = document.getElementById('liveVideo');
+            if (!video || video.readyState < 2) return;
+
+            const canvas = document.createElement('canvas');
+            canvas.width = 224;
+            canvas.height = 224;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(video, 0, 0, 224, 224);
+
+            // Skip black frames
+            const px = ctx.getImageData(0, 0, 8, 8).data;
+            if (Array.from(px).every(v => v < 15)) return;
+
+            const url = canvas.toDataURL('image/jpeg', 0.8);
+            classes[classIdx].images.push({ url });
+
+            // Add thumbnail
+            const thumbs = document.getElementById(`thumbs-${classIdx}`);
+            if (thumbs) {
+                const imgIdx = classes[classIdx].images.length - 1;
+                const wrap = document.createElement('div');
+                wrap.className = 'thumb-wrap';
+                wrap.innerHTML = `
+            <img src="${url}" alt="sample"/>
+            <button class="thumb-del"
+                onclick="removeImage(${classIdx},${imgIdx})">✕</button>
+        `;
+                thumbs.appendChild(wrap);
+            }
+
+            // Update count
+            const countEl = document.getElementById(`count-${classIdx}`);
+            if (countEl) countEl.textContent =
+                `${classes[classIdx].images.length} samples`;
+
+            renderStats();
+        }
+
+        function startHold(classIdx) {
+            captureFrame(classIdx);
+            captureTimer = setInterval(() => captureFrame(classIdx), 120);
+        }
+
+        function stopHold() {
+            clearInterval(captureTimer);
+            captureTimer = null;
+        }
+
+        function stopCapture() {
+            stopHold();
+            if (activeCamStream) {
+                activeCamStream.getTracks().forEach(t => t.stop());
+                activeCamStream = null;
+            }
+            activeCamIdx = null;
+            render();
+        }
+
+        function uploadImages(classIdx) {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = 'image/*';
+            input.multiple = true;
+            input.onchange = (e) => {
+                Array.from(e.target.files).forEach(file => {
+                    const url = URL.createObjectURL(file);
+                    classes[classIdx].images.push({ url });
+                });
+                render();
+            };
+            input.click();
+        }
+
+        // ══════════════════════════════════════════════════════════════
+        // TRAIN
+        // ══════════════════════════════════════════════════════════════
+        function setTrainState(html) {
+            document.getElementById('trainStateBox').innerHTML = html;
+        }
+
+        async function trainModel() {
+            const valid = classes.filter(c => c.images.length >= 2);
+            if (valid.length < 2) {
+                alert('Add at least 2 images to each class');
+                return;
+            }
+
+            document.getElementById('trainBtn').disabled = true;
+            trained = false;
+            truncatedModel = null;
+            headModel = null;
+            classNamesCopy = [];
+            updateButtons();
+
+            const showProgress = (pct, msg) => {
+                setTrainState(`
+            <div class="state-progress">
+                <div class="progress-pct">${pct}%</div>
+                <div class="progress-bar">
+                    <div class="progress-fill"
+                        style="width:${pct}%"></div>
+                </div>
+                <div class="progress-label">${msg}</div>
+            </div>
+        `);
+                setStatus(msg);
+            };
+
+            try {
+                showProgress(0, 'Loading TensorFlow...');
+                await tf.ready();
+
+                // ── Load MobileNet ────────────────────────────────────────
+                showProgress(5, 'Loading MobileNet...');
+                const mobilenet = await tf.loadLayersModel(
+                    'https://storage.googleapis.com/tfjs-models/tfjs/' +
+                    'mobilenet_v1_0.25_224/model.json'
+                );
+                mobilenetLoaded = true;
+
+                // ── Truncate at feature layer ─────────────────────────────
+                const layer = mobilenet.getLayer('conv_pw_13_relu');
+                truncatedModel = tf.model({
+                    inputs: mobilenet.inputs,
+                    outputs: layer.output
+                });
+
+                console.log('MobileNet truncated at conv_pw_13_relu');
+                console.log('Feature output shape:', layer.outputShape);
+
+                // ── Extract features from all images ──────────────────────
+                showProgress(10, 'Extracting features...');
+
+                const xs = [];
+                const ys = [];
+                let done = 0;
+                const total = classes.reduce((s, c) => s + c.images.length, 0);
+
+                for (let ci = 0; ci < classes.length; ci++) {
+                    for (const img of classes[ci].images) {
+                        await new Promise((resolve) => {
+                            const el = new Image();
+                            el.crossOrigin = 'anonymous';
+                            el.onload = () => {
+                                try {
+                                    // Extract via truncated MobileNet
+                                    const feat = extractFeatures(el);
+                                    if (feat) {
+                                        xs.push(feat);
+                                        ys.push(ci);
+                                    }
+                                } catch (err) {
+                                    console.warn('Feature error:', err);
+                                }
+                                done++;
+                                const pct = Math.round(
+                                    10 + (done / total) * 40
+                                );
+                                showProgress(
+                                    pct,
+                                    `Extracting ${done}/${total}...`
+                                );
+                                resolve();
+                            };
+                            el.onerror = () => { done++; resolve(); };
+                            el.src = img.url;
+                        });
+                    }
+                }
+
+                if (xs.length === 0) {
+                    throw new Error('No features extracted');
+                }
+
+                console.log(`Extracted ${xs.length} feature vectors`);
+                console.log('Feature shape:', xs[0].shape);
+
+                // ── Build classifier head ─────────────────────────────────
+                showProgress(52, 'Building classifier...');
+
+                const featureSize = xs[0].shape[0];
+                const numClasses = classes.length;
+
+                console.log(`Feature size: ${featureSize}, Classes: ${numClasses}`);
+
+                const xsTensor = tf.stack(xs);
+                const ysTensor = tf.oneHot(
+                    tf.tensor1d(ys, 'int32'),
+                    numClasses
+                );
+                xs.forEach(x => x.dispose());
+
+                headModel = tf.sequential({
+                    layers: [
+                        tf.layers.dense({
+                            inputShape: [featureSize],
+                            units: 100,
+                            activation: 'relu'
+                        }),
+                        tf.layers.dense({
+                            units: numClasses,
+                            activation: 'softmax'
+                        })
+                    ]
+                });
+
+                headModel.compile({
+                    optimizer: tf.train.adam(0.001),
+                    loss: 'categoricalCrossentropy',
+                    metrics: ['accuracy']
+                });
+
+                // ── Train ─────────────────────────────────────────────────
+                showProgress(55, 'Training...');
+
+                await headModel.fit(xsTensor, ysTensor, {
+                    epochs: 100,
+                    batchSize: 16,
+                    callbacks: {
+                        onEpochEnd: (epoch, logs) => {
+                            const pct = 55 + Math.round(
+                                ((epoch + 1) / 50) * 45
+                            );
+                            const acc = logs?.acc
+                                ? ` acc:${(logs.acc * 100).toFixed(0)}%`
+                                : '';
+                            showProgress(
+                                pct,
+                                `Epoch ${epoch + 1}/50${acc}`
+                            );
+                        }
+                    }
+                });
+
+                xsTensor.dispose();
+                ysTensor.dispose();
+
+                // Save class names at training time
+                classNamesCopy = classes.map(c => c.name);
+
+                trained = true;
+                showProgress(100, 'Training complete!');
+                setStatus('Training complete! Ready to test.');
+
+                const totalImages = classes.reduce(
+                    (s, c) => s + c.images.length, 0
+                );
+                setTrainState(`
+            <div class="state-done">
+                <div class="icon">✅</div>
+                <h3>Model Trained!</h3>
+                <p>${totalImages} images · ${classes.length} classes</p>
+                <button class="retrain-btn" onclick="resetTrain()">
+                    Retrain
+                </button>
+            </div>
+        `);
+
+                updateButtons();
+                console.log('Training complete. classNamesCopy:', classNamesCopy);
+
+            } catch (e) {
+                console.error('Training error:', e);
+                alert('Training Failed: ' + e.message);
+                setStatus('Training failed: ' + e.message);
+                setTrainState(`
+            <div class="state-ready">
+                <div class="icon">🧠</div>
+                <h3>Ready to train.</h3>
+                <p>Add at least 2 images per class<br>
+                   then press Train.</p>
+            </div>
+        `);
+            } finally {
+                document.getElementById('trainBtn').disabled = false;
+            }
+        }
+
+        function resetTrain() {
+            trained = false;
+            headModel = null;
+            classNamesCopy = [];
+            updateButtons();
+            setTrainState(`
+        <div class="state-ready">
+            <div class="icon">🧠</div>
+            <h3>Ready to train.</h3>
+            <p>Add at least 2 images per class<br>then press Train.</p>
+        </div>
+    `);
+            setStatus('');
+        }
+
+        // ══════════════════════════════════════════════════════════════
+        // TEST WEBCAM — uses MobileNet features for correct prediction
+        // ══════════════════════════════════════════════════════════════
+        async function toggleTestWebcam() {
+            if (testWebcamActive) { stopTestWebcam(); return; }
+            if (!trained || !truncatedModel || !headModel) {
+                alert('Train first!');
+                return;
+            }
+
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({
+                    video: { width: 224, height: 224 }
+                });
+
+                const video = document.getElementById('testVideo');
+                video.srcObject = stream;
+                video.style.display = 'block';
+                await video.play();
+
+                testWebcamActive = true;
+                document.getElementById('testBtn').textContent = '■ Stop Test';
+
+                testTimer = setInterval(() => {
+                    const v = document.getElementById('testVideo');
+                    if (!v || v.readyState < 2) return;
+                    if (!truncatedModel || !headModel) return;
+
+                    try {
+                        // ── Use MobileNet features for prediction ──────────
+                        const predictions = predictFromElement(v);
+                        if (predictions) {
+                            renderResults(predictions);
+
+                            // Debug log
+                            console.log(
+                                predictions.map(p =>
+                                    `${p.className}: ${(p.probability * 100).toFixed(1)}%`
+                                ).join(' | ')
+                            );
+                        }
+                    } catch (err) {
+                        console.warn('Predict error:', err);
+                    }
+                }, 300);
+
+            } catch (e) {
+                alert('Camera Error: ' + e.message);
+            }
+        }
+
+        function stopTestWebcam() {
+            clearInterval(testTimer);
+            const video = document.getElementById('testVideo');
+            if (video?.srcObject) {
+                video.srcObject.getTracks().forEach(t => t.stop());
+                video.srcObject = null;
+                video.style.display = 'none';
+            }
+            testWebcamActive = false;
+            document.getElementById('testBtn').textContent = 'Test with Webcam';
+            document.getElementById('resultsBox').style.display = 'none';
+        }
+
+        function renderResults(predictions) {
+            const best = predictions.reduce((a, b) =>
+                a.probability > b.probability ? a : b
+            );
+
+            const box = document.getElementById('resultsBox');
+            box.style.display = 'block';
+            box.innerHTML = `
+        <h4>Prediction:
+            <span class="result-best">${best.className}</span>
+            <span style="color:#94a3b8;font-size:11px;margin-left:4px">
+                ${(best.probability * 100).toFixed(1)}%
+            </span>
+        </h4>
+        ${predictions.map(p => {
+                const pct = Math.round(p.probability * 100);
+                const cls = classes.find(c => c.name === p.className);
+                const color = cls?.color || '#94a3b8';
+                const isBest = p.className === best.className;
+                return `
+                <div class="result-row">
+                    <span class="result-label"
+                        style="color:${isBest ? color : '#374151'}">
+                        ${p.className}
+                    </span>
+                    <div class="result-bar-bg">
+                        <div class="result-bar-fill"
+                            style="width:${pct}%;
+                                   background:${color};
+                                   opacity:${isBest ? 1 : 0.5}">
+                        </div>
+                    </div>
+                    <span class="result-pct">${pct}%</span>
+                </div>
+            `;
+            }).join('')}
+    `;
+        }
+
+        // ══════════════════════════════════════════════════════════════
+        // DEPLOY TO BLOCKLY
+        // ══════════════════════════════════════════════════════════════
+        function deployToBlockly() {
+            if (!trained) { alert('Train the model first!'); return; }
+
+            const classNames = classes
+                .filter(c => c.images.length > 0)
+                .map(c => c.name);
+
+            const payload = JSON.stringify({
+                type: 'AI_MODEL_TRAINED',
+                classes: classNames
+            });
+
+            window.parent?.postMessage(payload, '*');
+            window.opener?.postMessage(payload, '*');
+            if (window.ReactNativeWebView) {
+                window.ReactNativeWebView.postMessage(payload);
+            }
+
+            alert(
+                `AI blocks for "${classNames.join('", "')}" added to workspace!`
+            );
+        }
+
+        // ══════════════════════════════════════════════════════════════
+        // EXPORT .kmodel + labels.txt
+        // ══════════════════════════════════════════════════════════════
+        async function exportKmodel() {
+            if (!trained || !headModel) {
+                alert('Train the model first!');
+                return;
+            }
+
+            const btn = document.getElementById('exportBtn');
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner"></span>Exporting...';
+            setStatus('Exporting model...');
+
+            try {
+                // ── Capture model artifacts ───────────────────────────────
+                let savedArtifacts = null;
+                await headModel.save(
+                    tf.io.withSaveHandler(async (artifacts) => {
+                        savedArtifacts = artifacts;
+                        return {
+                            modelArtifactsInfo: { dateSaved: new Date() }
+                        };
+                    })
+                );
+                if (!savedArtifacts) {
+                    throw new Error('Failed to capture model artifacts');
+                }
+
+                console.log('weightSpecs:', savedArtifacts.weightSpecs);
+
+                // ── Build full TF.js model JSON with weightsManifest ──────
+                const modelJson = {
+                    modelTopology: savedArtifacts.modelTopology,
+                    weightsManifest: [{
+                        paths: ['weights.bin'],
+                        weights: savedArtifacts.weightSpecs
+                    }],
+                    format: 'layers-model',
+                    generatedBy: 'TensorFlow.js',
+                    convertedBy: null
+                };
+
+                // ── Build FormData ────────────────────────────────────────
+                const formData = new FormData();
+                formData.append(
+                    'model_json',
+                    new Blob(
+                        [JSON.stringify(modelJson)],
+                        { type: 'application/json' }
+                    ),
+                    'model.json'
+                );
+                formData.append(
+                    'weights_bin',
+                    new Blob(
+                        [savedArtifacts.weightData],
+                        { type: 'application/octet-stream' }
+                    ),
+                    'weights.bin'
+                );
+                formData.append(
+                    'labels',
+                    JSON.stringify(classes.map(c => c.name))
+                );
+
+                setStatus('Sending to Docker conversion server...');
+
+                // ── POST to FastAPI server ────────────────────────────────
+                const resp = await fetch(`${CONVERT_SERVER}/convert`, {
+                    method: 'POST',
+                    body: formData,
+                });
+
+                if (!resp.ok) {
+                    const err = await resp.json().catch(() => ({
+                        error: 'Unknown server error'
+                    }));
+                    throw new Error(
+                        err.error || `Server returned ${resp.status}`
+                    );
+                }
+
+                // ── Unpack zip ────────────────────────────────────────────
+                setStatus('Unpacking files...');
+                const zipBlob = await resp.blob();
+                const contentType = resp.headers.get('content-type') || '';
+
+                if (contentType.includes('zip')) {
+                    const zip = await JSZip.loadAsync(zipBlob);
+
+                    const kmodelFile = zip.file('model.kmodel');
+                    if (kmodelFile) {
+                        const kmodelBlob = await kmodelFile.async('blob');
+                        downloadBlob(kmodelBlob, 'model.kmodel');
+                    }
+
+                    await new Promise(r => setTimeout(r, 500));
+
+                    const labelsFile = zip.file('labels.txt');
+                    if (labelsFile) {
+                        const labelsBlob = await labelsFile.async('blob');
+                        downloadBlob(labelsBlob, 'labels.txt');
+                    }
+
+                    setStatus('model.kmodel and labels.txt downloaded!');
+                    alert(
+                        '✅ Two files downloaded:\n\n' +
+                        '1. model.kmodel\n' +
+                        '2. labels.txt\n\n' +
+                        'Copy both to /sdcard/models/ on your K230.'
+                    );
+
+                } else {
+                    // Fallback
+                    downloadBlob(zipBlob, 'model.kmodel');
+                    await new Promise(r => setTimeout(r, 500));
+                    const labelsContent = classes.map(c => c.name).join('\n');
+                    downloadBlob(
+                        new Blob([labelsContent], { type: 'text/plain' }),
+                        'labels.txt'
+                    );
+                    setStatus('Files downloaded!');
+                    alert(
+                        '✅ Two files downloaded:\n\n' +
+                        '1. model.kmodel\n' +
+                        '2. labels.txt\n\n' +
+                        'Copy both to /sdcard/models/ on your K230.'
+                    );
+                }
+
+            } catch (e) {
+                console.error('Export error:', e);
+                alert('Export Failed: ' + e.message);
+                setStatus('Export failed: ' + e.message);
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = 'Export .kmodel for K230';
+            }
+        }
+
+        // ══════════════════════════════════════════════════════════════
+        // NAVIGATION
+        // ══════════════════════════════════════════════════════════════
+        function goBack() {
+            stopCapture();
+            stopTestWebcam();
+            const payload = JSON.stringify({ type: 'CLOSE_AI_TRAIN' });
+            window.parent?.postMessage(payload, '*');
+            window.opener?.postMessage(payload, '*');
+            if (window.ReactNativeWebView) {
+                window.ReactNativeWebView.postMessage(payload);
+            }
+        }
+
+        // ══════════════════════════════════════════════════════════════
+        // INIT
+        // ══════════════════════════════════════════════════════════════
+        render();
+    </script>
+</body>
+
+</html>
